@@ -37,8 +37,6 @@ taken, open questions), `docs/data_dictionary.md` (every column).
   `data_prep/feature_sets.py` (`FEATURE_FILES`, `COLUMN_DOCS`, `TRANSFORMS`, a group) and add the step
   to `run_pipeline.py`.
 - Seed 610. EPSG:2952 for distances.
-- Course rule: the CP610 outline says AI is not permitted for completing course projects without
-  instructor permission. Remind the user once per task.
 - Scratch work goes in `.agentTempWork/` (git-ignored). No AI attribution in code, commits or documents.
 
 ## Commands
