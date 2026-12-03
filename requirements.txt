@@ -1,0 +1,22 @@
+# Python 3.12. Install with setup.ps1 (Windows) or setup.sh (macOS/Linux).
+# Data pipeline
+pandas==3.1.1
+numpy==2.5.4
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.8.0
+pyogrio==0.13.0
+scipy==1.18.1
+rapidfuzz==3.14.7
+requests==2.34.2
+xlrd==2.0.2
+openpyxl==3.1.5
+pyarrow==26.0.1
+# Tests
+pytest==9.2.0
+# Modelling and notebooks (used after the dataset is built)
+statsmodels==0.15.0
+matplotlib==3.11.2
+# jupyterlab is not pinned: its install path exceeds the Windows 260-char limit in deep folders. Open notebooks in VS Code, or `pip install jupyterlab` if long paths are enabled.
+ipykernel==7.4.0
+nbconvert==7.17.2

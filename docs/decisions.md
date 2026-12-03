@@ -1,0 +1,69 @@
+# Decisions
+
+Every choice that shapes the dataset, where it came from, and what is still open.
+Sources: the team feature sheet (`provenance/dataAnalysisFeatureTrackingSheet.xlsx`), the F0/F6-F8 brief
+(`provenance/da-features-brief_F0_F6_F7_F8.md`, decisions D1-D8), the F9-F11 notebook
+(`provenance/f9_f10_f11_notebook_README.md`) and the project plan (instructor feedback, Nov 2026).
+Numbers are from the 2026-12-03 data snapshot.
+
+## 1. Frozen design (do not change for better model results)
+
+| # | Decision | Value | Source |
+|---|---|---|---|
+| 1 | Unit | One food business at one address; licences linked into businesses under E2 | Plan |
+| 2 | Food categories | EATING OR DRINKING, EXPANDED EATING/DRINKING, TAKE-OUT OR RETAIL FOOD (+ old names). Mobile vending, hawkers, sidewalk/curb-lane cafes excluded | D2/D3, F1 |
+| 3 | E2 linking (main exit) | Successor at the same building key issued from 30 days before to 180 days after the cancellation, with the same cleaned operating **or** client name (exact match) | D1 |
+| 4 | Still open | Last cancellation within 180 days of the snapshot counts as still open | Brief section 3 |
+| 5 | Exit year | `ceil((exit - opening - 6 months) / 1 year)`, minimum 1 (cancellations are recorded at the missed renewal) | Proposal |
+| 6 | Openings | Businesses whose first licence was issued 2010-01-01 to 2019-12-31; licences of all years are used as history | Brief section 2 |
+| 7 | Split by opening year | train 2010-14, validate 2015, test 2016-17, unused 2018-19 | Proposal |
+| 8 | Label censor per split | train 2016-01-01, validate 2017-12-31, test 2019-12-31. Licence-year k counts only if its recording deadline (opening + k years + 6 months) plus the 180-day look-ahead is on or before the censor | Proposal + grade-6 fix |
+| 9 | As-of rule | Only information dated before the opening; open on d = issued < d and (no cancel or cancel > d) | Sheet |
+| 10 | Building key | Address Point **root** (`ADDRESS_POINT_ID_LINK`), so a mall with several street numbers is one building; text key when unmatched | D5 |
+| 11 | Coordinates | EPSG:2952 for all distances; WGS84 lat/lon kept | Brief section 4 |
+| 12 | Geocoding | exact -> ward tie-break -> number fix -> nearest house number (same parity, +-20, **same ward**) -> DineSafe coordinates | Brief section 8, ward rule added 2026-12-03 |
+| 13 | Neighbourhoods | 140 model (the 2006/2011/2016 profiles use it) | F7, F9 |
+| 14 | Census as of opening | Last Census Day before the opening (2006-05-16 / 2011-05-10 / 2016-05-10); 2016 land area for every year; income = bracket-interpolated median ranked within the census year | F9/F10 notebook |
+| 15 | Stations | Archived GTFS 2017-07-26 (has Line 3) + 6 Spadina-extension stations from 2017-12-17; Line 3 stations until 2023-07-24 | F11 notebook |
+| 16 | Chain flag | Same cleaned operating name at >= 5 other building keys with a food licence issued before the opening | Proposal round 3 |
+| 17 | Operator history | Same cleaned client name: food licences issued before the opening and cancellations dated before it, other businesses only | Proposal round 4 |
+| 18 | F6 counts | Kept raw in the CSV; log1p in the model | D6 |
+| 19 | F8 DineSafe | Sensitivity only, never in the main model: DineSafe history is survivor-biased (name-level match 14.3% of licences cancelled within 2 years vs 61.8% of active ones) | D7 |
+| 20 | Excluded features | BIAs (current boundaries only), OpenStreetMap (incomplete history), neighbours' exits (built from the outcome) | Plan |
+
+## 2. Decisions taken while assembling this repository (confirm with the team)
+
+| # | Decision | Why | Easy to change? |
+|---|---|---|---|
+| A1 | **F4 "same category" = same F1 food type** as the opening (eating/drinking vs take-out/retail). The sheet's "EATING ESTABLISHMENT" and "RETAIL STORE (FOOD)" are the old names of these two types | Matches the proposal's same- vs other-category design; `n_retail_food_0_250m` keeps the sheet's literal version | Yes |
+| A2 | F4 counts **distinct businesses**, each placed in the ring of its nearest licence; businesses F6 already counts are excluded | No double counting between rings or with F6 | Yes |
+| A3 | Model uses the F4 **densities per km²** (all three rings), not raw counts | Rings of different area become comparable (proposal round 2) | `feature_sets.py` |
+| A4 | **F5 is built but not in `full`**: it is the toggle group `other_food_context` | The sheet marks F5 "Needs decision" | `feature_set="full+other_food_context"` |
+| A5 | **Pedestrian volume (TMC) is not built** | It is in the project guide but not on the team's feature sheet | Would need a new script |
+| A6 | F2 chain count includes other-address licences issued before the opening even if they had closed by then | The rule says "licensed ... before the opening" | Yes, in `f2_operator_history.py` |
+| A7 | F2 operator counts are licences, not businesses | As in the proposal wording | Yes |
+| A8 | E1 = cancellation of the business's first licence; E3 = E2 exit where no food licence at all followed at the address. An E2 exit that is not an E3 exit is censored at that year | Gives every definition a complete person-period table | `build_dataset.py` |
+| A9 | Loader defaults: `max_k=4`, season reference Winter, `opening_year_c` not z-scored, `n_same_type_same_addr` left out (nested in `n_food_same_addr`) | Train has 1 person-year at k = 5; stable references; per-year coefficient | `model_data.py`, `feature_sets.py` |
+| A10 | F7 takes the municipality from the nearest Address Point within **100 m** (was 50 m) when the opening has no Address Point | The 40 DineSafe-fallback points sit up to ~75 m from an Address Point and were left without `is_core` | `NEAREST_POINT_M` in `f7_region.py` |
+
+## 3. Open decisions for the team
+
+| # | Question | Current state | Recommendation |
+|---|---|---|---|
+| O1 | **Validation horizon.** With censor 2017-12-31 the 2015 cohort resolves only the 1st renewal (k = 1); the test set has k = 2 for 2016 openings | 1st renewal only | Move `CENSOR["validate"]` to **2018-12-31** in `build_dataset.py` if you want IBS / 2nd-renewal metrics on validation too |
+| O2 | **2014 openings in train.** 1,761 openings from about July 2014 have no resolved licence-year under the 2016-01-01 censor | They contribute no rows | Say "train = 2010 to mid-2014" in the report (grade-6 minor item 1) |
+| O3 | Manual audit of E2 (the gate: ~200 cases, Cohen's kappa) | Not done in this repo | Do it before reporting E2 as "business exit" |
+| O4 | Census rule: Census Day vs release date | Census Day | `CENSUS_ASOF` in `f9_f10_census.py` |
+| O5 | F5 in the model? | Toggle only | Decide from the ablation |
+| O6 | Collinearity: density vs renter share Spearman 0.69, income vs renter share -0.62 | All three in `census` | Check VIFs; consider dropping renter share |
+| O7 | F6 food courts: raw count has a long tail (max 69) | log1p in the model | Keep log1p, or cap |
+
+## 4. Known data issues
+
+- 65 openings have no coordinates (unmatched addresses such as `966 & 972 DANFORTH AVE`); they stay in
+  `openings.csv` and are not model-eligible (55 of them in the model splits).
+- Cancel dates lag real closures by about two months, so a few counted neighbours had already closed.
+- Chain and operator-history rates rise for later cohorts (more earlier history to look back on);
+  `opening_year_c` absorbs the trend.
+- Opening counts are business-level (17,920), lower than the proposal's licence-level 24,559, because
+  licences of one business are merged under E2.

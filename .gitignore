@@ -1,0 +1,23 @@
+# Data: raw downloads and everything generated from them are never committed.
+# Re-create with:  python run_pipeline.py
+data/raw/
+data/features/
+data/final/
+# Committed: data/manifest.json (what was downloaded, SHA-256) and data/reference/ (hand-built tables)
+
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Scratch work, never committed
+.agentTempWork/
+
+# OS / editor
+.DS_Store
+__MACOSX/
+Thumbs.db
+.vscode/
+.idea/

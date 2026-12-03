@@ -1,0 +1,130 @@
+{
+  "files": {
+    "business_licences/business_licences.csv": {
+      "dataset": "municipal-licensing-and-standards-business-licences-and-permits",
+      "resource_name": "Business licences data.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/57b2285f-4f80-45fb-ae3e-41a02c3a137f/resource/54bddc5e-92d9-4102-89c1-43e82f8f4d2d/download/business-licences-data.csv",
+      "resource_last_modified": "2026-12-03T06:12:24.519548",
+      "local_path": "data/raw/business_licences/business_licences.csv",
+      "size_bytes": 34685349,
+      "sha256": "b34224f9fa8cbfc9b68c54c9defd4695685ff9884a192008f963f698671de1ff",
+      "download_date": "2026-12-03"
+    },
+    "business_licences/business_licences_readme.xls": {
+      "dataset": "municipal-licensing-and-standards-business-licences-and-permits",
+      "resource_name": "business-licence-readme",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/57b2285f-4f80-45fb-ae3e-41a02c3a137f/resource/e8f9b428-11c5-42a6-8f17-47824b5d035f/download/mls_business_licences_permits_readme.xls",
+      "resource_last_modified": "2019-07-23T19:53:53.689206",
+      "local_path": "data/raw/business_licences/business_licences_readme.xls",
+      "size_bytes": 27136,
+      "sha256": "09ee1eed5895540efe37fa18e64df88b4876ec61d8129897ef4caf25ddcc7674",
+      "download_date": "2026-12-03"
+    },
+    "address_points/address_points_4326.csv": {
+      "dataset": "address-points-municipal-toronto-one-address-repository",
+      "resource_name": "Address Points - 4326.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/abedd8bc-e3dd-4d45-8e69-79165a76e4fa/resource/64d4e54b-738f-4cd9-a9e7-8050fac8a52f/download/address-points-4326.csv",
+      "resource_last_modified": "2026-12-03T11:42:06.458888",
+      "local_path": "data/raw/address_points/address_points_4326.csv",
+      "size_bytes": 183316129,
+      "sha256": "cfb429d34edf084cd59fced4f1b1a9664da72e2938ceeaf628a8b75de365c0ea",
+      "download_date": "2026-12-03"
+    },
+    "address_points/readme_address_feature_codes.txt": {
+      "dataset": "address-points-municipal-toronto-one-address-repository",
+      "resource_name": "readme-address-feature-codes",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/abedd8bc-e3dd-4d45-8e69-79165a76e4fa/resource/921563fc-aeab-4e1f-82bd-c7bdae6dc26a/download/readme-address-feature-codes.txt",
+      "resource_last_modified": "2019-07-23T16:30:55.648995",
+      "local_path": "data/raw/address_points/readme_address_feature_codes.txt",
+      "size_bytes": 1931,
+      "sha256": "750bcf0d7cdd9bf67342950a3b9b444cb7d0c41c91e4c9bf20a425448ba058bb",
+      "download_date": "2026-12-03"
+    },
+    "neighbourhoods_140/neighbourhoods_140_4326.geojson": {
+      "dataset": "neighbourhoods",
+      "resource_name": "Neighbourhoods - historical 140 - 4326.geojson",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/fc443770-ef0a-4025-9c2c-2cb558bfab00/resource/9994da8e-5d35-438b-bfc4-eef14d09e035/download/neighbourhoods-historical-140-4326.geojson",
+      "resource_last_modified": "2026-11-24T18:14:15.465640",
+      "local_path": "data/raw/neighbourhoods_140/neighbourhoods_140_4326.geojson",
+      "size_bytes": 2007772,
+      "sha256": "7a913944c4bfacc0d454e1f737bc6805af573573bf7227805362bb8893dae5e7",
+      "download_date": "2026-12-03"
+    },
+    "dinesafe/dinesafe_current.csv": {
+      "dataset": "dinesafe",
+      "resource_name": "Dinesafe.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b6b4f3fb-2e2c-47e7-931d-b87d22806948/resource/af0f5b8a-4b73-4a50-8781-65e949792b40/download/dinesafe.csv",
+      "resource_last_modified": "2026-12-03T08:19:05.433473",
+      "local_path": "data/raw/dinesafe/dinesafe_current.csv",
+      "size_bytes": 48715853,
+      "sha256": "02c7aa0f8b44f7f784e6ac4ef7cb8ea064de0cd6023acd63d218613381f3acd0",
+      "download_date": "2026-12-03"
+    },
+    "dinesafe/historical/dinesafe_historical.zip": {
+      "dataset": "dinesafe",
+      "resource_name": "Dinesafe Historical Data",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/b6b4f3fb-2e2c-47e7-931d-b87d22806948/resource/c0a5f6b0-534a-47c3-867d-d4b5cc84a656/download/dinesafe-historical-data.zip",
+      "resource_last_modified": "2026-07-06T13:07:17.168414",
+      "local_path": "data/raw/dinesafe/historical/dinesafe_historical.zip",
+      "size_bytes": 11490618,
+      "sha256": "e78b8d4c44bbf14c091fe8fb5ff5c50809330ec7c4d2575ebe7fcf0e431d3f6e",
+      "download_date": "2026-12-03"
+    },
+    "neighbourhood_profiles/neighbourhood-profiles-2006-140-model.csv": {
+      "dataset": "neighbourhood-profiles",
+      "resource_name": "neighbourhood-profiles-2006-140-model.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/6e19a90f-971c-46b3-852c-0c48c436d1fc/resource/dece8848-9529-4c36-8344-2d47fa152e79/download/neighbourhood-profiles-2006-140-model.csv",
+      "resource_last_modified": "2026-11-24T18:14:46.973601",
+      "local_path": "data/raw/neighbourhood_profiles/neighbourhood-profiles-2006-140-model.csv",
+      "size_bytes": 779639,
+      "sha256": "f5eaa4478ef11afc37cad518fda484f8fc717d435b0c11fb9d3da6f0b43d6a56",
+      "download_date": "2026-12-03",
+      "note": "registered from the existing local file, not re-downloaded; resource_last_modified is the CKAN value on download_date"
+    },
+    "neighbourhood_profiles/neighbourhood-profiles-2011-140-model.csv": {
+      "dataset": "neighbourhood-profiles",
+      "resource_name": "neighbourhood-profiles-2011-140-model.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/6e19a90f-971c-46b3-852c-0c48c436d1fc/resource/9d2474eb-46ed-4970-9a38-b635703ed5c6/download/neighbourhood-profiles-2011-140-model.csv",
+      "resource_last_modified": "2026-11-24T18:14:38.221567",
+      "local_path": "data/raw/neighbourhood_profiles/neighbourhood-profiles-2011-140-model.csv",
+      "size_bytes": 865244,
+      "sha256": "2fc83b4b8ee642617aff2fdfa23f5a4148e33d1622b9ef73610d625446dc2007",
+      "download_date": "2026-12-03",
+      "note": "registered from the existing local file, not re-downloaded; resource_last_modified is the CKAN value on download_date"
+    },
+    "neighbourhood_profiles/neighbourhood-profiles-2016-140-model.csv": {
+      "dataset": "neighbourhood-profiles",
+      "resource_name": "neighbourhood-profiles-2016-140-model.csv",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/6e19a90f-971c-46b3-852c-0c48c436d1fc/resource/f07fe8f0-fa24-4d68-8cb4-326e280b0b05/download/neighbourhood-profiles-2016-140-model.csv",
+      "resource_last_modified": "2026-11-24T18:14:27.755302",
+      "local_path": "data/raw/neighbourhood_profiles/neighbourhood-profiles-2016-140-model.csv",
+      "size_bytes": 1509516,
+      "sha256": "9d45a882dd62bb4013423a1c41dc8ee08741d3848bf933dc68f0551e6cfffc22",
+      "download_date": "2026-12-03",
+      "note": "registered from the existing local file, not re-downloaded; resource_last_modified is the CKAN value on download_date"
+    },
+    "ttc_gtfs/opendata_ttc_schedules.zip": {
+      "dataset": "ttc-routes-and-schedules",
+      "resource_name": "TTC Routes and Schedules Data",
+      "source_url": "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/7795b45e-e65a-4465-81fc-c36b9dfff169/resource/cfb6b2b8-6191-41e3-bda1-b175c51148cb/download/opendata_ttc_schedules.zip",
+      "resource_last_modified": "2026-11-05T12:44:27",
+      "local_path": "data/raw/ttc_gtfs/opendata_ttc_schedules.zip",
+      "size_bytes": 29042816,
+      "sha256": "d198496b0e71bb1bb56be81cac854c76edd99651b33fccea050590b6d5cf4818",
+      "download_date": "2026-12-03",
+      "note": "registered from the existing local file, not re-downloaded; resource_last_modified is the CKAN value on download_date"
+    },
+    "ttc_gtfs_2017/OpenData_TTC_Schedules_20170726.zip": {
+      "dataset": "ttc-routes-and-schedules (Internet Archive capture)",
+      "resource_name": "OpenData_TTC_Schedules.zip",
+      "source_url": "http://web.archive.org/web/20170726120810id_/http://opendata.toronto.ca/TTC/routes/OpenData_TTC_Schedules.zip",
+      "resource_last_modified": "2017-07-26T12:08:10",
+      "local_path": "data/raw/ttc_gtfs_2017/OpenData_TTC_Schedules_20170726.zip",
+      "size_bytes": 42571934,
+      "sha256": "934450575ec10b89bf02f5f6b514b5a151487af505ec39918dab8a7dbb410ffd",
+      "download_date": "2026-12-03",
+      "note": "archived copy, content fixed; SHA-256 matches the pinned value; registered from the existing local file, not re-downloaded"
+    }
+  },
+  "SNAPSHOT_DATE": "2026-12-03"
+}
