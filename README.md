@@ -83,6 +83,7 @@ Then run the tests again; with outputs present they also check the real data (as
 
 Every column is described in **[`docs/data_dictionary.md`](docs/data_dictionary.md)** (generated from
 `data_prep/feature_sets.py`).
+What each feature means, how it was built, and how it lands in the training CSVs, in plain words: **[`docs/features.md`](docs/features.md)**.
 
 Main dataset (E2, snapshot 2026-12-03):
 
@@ -161,6 +162,7 @@ food-exit-discrete-time-hazard/
 └── docs/
     ├── decisions.md          every design decision, its source, and what is still open
     ├── data_dictionary.md    every column (generated)
+    ├── features.md           plain-language guide: each feature, and the CSVs the model trains on
     └── provenance/           the team's feature sheet, the F0/F6-F8 brief, the F9-F11 notebook (archival)
 ```
 
