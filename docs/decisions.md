@@ -51,7 +51,7 @@ Numbers are from the 2026-12-03 data snapshot.
 | # | Question | Current state | Recommendation |
 |---|---|---|---|
 | O1 | **Validation horizon.** With censor 2017-12-31 the 2015 cohort resolves only the 1st renewal (k = 1); the test set has k = 2 for 2016 openings | 1st renewal only | Move `CENSOR["validate"]` to **2018-12-31** in `build_dataset.py` if you want IBS / 2nd-renewal metrics on validation too |
-| O2 | **2014 openings in train.** 1,761 openings from about July 2014 have no resolved licence-year under the 2016-01-01 censor | They contribute no rows | Say "train = 2010 to mid-2014" in the report (grade-6 minor item 1) |
+| O2 | **2014 openings in train.** 1,761 of the 1,771 eligible 2014 openings (every one from 2014-01-06 on) have no resolved licence-year under the 2016-01-01 censor | They contribute no rows | Say "train = openings of 2010-2013" in the report (grade-6 minor item 1) |
 | O3 | Manual audit of E2 (the gate: ~200 cases, Cohen's kappa) | Not done in this repo | Do it before reporting E2 as "business exit" |
 | O4 | Census rule: Census Day vs release date | Census Day | `CENSUS_ASOF` in `f9_f10_census.py` |
 | O5 | F5 in the model? | Toggle only | Decide from the ablation |
