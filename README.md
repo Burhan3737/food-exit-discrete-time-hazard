@@ -86,6 +86,9 @@ Every column is described in **[`docs/data_dictionary.md`](docs/data_dictionary.
 What each feature means, how it was built, and how it lands in the training CSVs, in plain words: **[`docs/features.md`](docs/features.md)**.
 The same as a printable team guide with data-source and code links, plus next steps:
 **[`docs/guide/feature_guide.pdf`](docs/guide/feature_guide.pdf)** (rebuild with `python docs/guide/build_guide.py`; needs pandoc and Microsoft Edge).
+What to do next, from the dataset to the report (model choice, transformations, experiments, dates):
+**[`docs/guide/modelling_roadmap.pdf`](docs/guide/modelling_roadmap.pdf)**.
+Start working here: **[`notebooks/01_eda_and_model_skeleton.ipynb`](notebooks/01_eda_and_model_skeleton.ipynb)** (explore the data step by step; the model functions are a skeleton to fill in). Open it in VS Code with the `.venv` kernel.
 
 Main dataset (E2, snapshot 2026-12-03):
 
@@ -155,6 +158,8 @@ food-exit-discrete-time-hazard/
 │   ├── build_dataset.py      final tables + data dictionary
 │   └── model_data.py         loader for modelling
 ├── tests/                    pytest, one file per feature + build/loader
+├── notebooks/
+│   └── 01_eda_and_model_skeleton.ipynb   data exploration + what the model receives + model skeleton
 ├── data/
 │   ├── manifest.json         every raw file: URL, SHA-256, download date, SNAPSHOT_DATE (committed)
 │   ├── reference/            ttc_station_dates.csv, built by hand from the TTC page (committed)
@@ -165,8 +170,8 @@ food-exit-discrete-time-hazard/
     ├── decisions.md          every design decision, its source, and what is still open
     ├── data_dictionary.md    every column (generated)
     ├── features.md           plain-language guide: each feature, and the CSVs the model trains on
-    ├── guide/                feature_guide.pdf (team guide with links) + its source .md, CSS and
-    │                         build_guide.py
+    ├── guide/                feature_guide.pdf (team guide with links), modelling_roadmap.pdf (next steps)
+    │                         + their source .md, CSS and build_guide.py
     └── provenance/           the team's feature sheet, the F0/F6-F8 brief, the F9-F11 notebook (archival)
 ```
 
