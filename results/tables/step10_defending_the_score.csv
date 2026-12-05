@@ -1,0 +1,7 @@
+,"test set, 1st renewal (Version 1 full)"
+accuracy of always guessing 'will not close',80.3%
+accuracy of our model as a yes/no guess (50% cut-off),80.3% (same: no business reaches 50%)
+share closed in the SAFEST tenth (by predicted risk),10.0%
+share closed in the RISKIEST tenth,30.7%
+riskiest tenth closes this many times as often,3.1 x
+C-index: no facts / business facts / + location,0.500 / 0.580 / 0.604
