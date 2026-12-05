@@ -1,0 +1,19 @@
+,unit,hazard_ratio,ci_low,ci_high,p_value
+is_eating,yes vs no,0.9656,0.8854,1.053,0.4282
+is_chain,yes vs no,0.5266,0.4521,0.6133,0.0
+n_operator_prior_licences,per 1 SD,0.7693,0.7139,0.829,0.0
+operator_has_prior_cancel,yes vs no,1.3154,1.1249,1.5382,0.0006
+opening_season_Spring,vs Winter,1.0174,0.8959,1.1554,0.79
+opening_season_Summer,vs Winter,0.9435,0.8336,1.068,0.358
+opening_season_Fall,vs Winter,0.9184,0.8053,1.0474,0.2042
+opening_year_c,per year,1.014,0.9827,1.0464,0.3835
+dens_same_cat_0_100m,per 1 SD,1.0914,1.0325,1.1537,0.002
+dens_same_cat_100_250m,per 1 SD,1.0073,0.9387,1.0809,0.8402
+dens_same_cat_250_500m,per 1 SD,0.9213,0.8485,1.0002,0.0506
+n_food_same_addr,per 1 SD,0.8866,0.8112,0.9691,0.008
+shared_addr,yes vs no,1.2982,1.1235,1.5002,0.0004
+is_core,yes vs no,0.9897,0.824,1.1887,0.9118
+pop_density,per 1 SD,0.9979,0.9113,1.0928,0.9641
+income_pctile,per 1 SD,0.9015,0.833,0.9757,0.0102
+renter_share,per 1 SD,0.9103,0.8392,0.9874,0.0234
+log_dist_station,per 1 SD,0.9951,0.9162,1.0808,0.908

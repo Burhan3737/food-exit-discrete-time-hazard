@@ -1,0 +1,10 @@
+id,change,kind,why,C-index,Brier,predicted %,decision,C change,Brier change
+V1,Version 1 (starting point),,,0.5933,0.16432,23.2,,0.0,0.0
+C1,drop the opening-year trend,model,"it is stretched past the train years and over-predicts (Step 3, weak spot 1)",0.5934,0.16402,22.2,KEEP,0.0001,-0.00029
+C2,add 'other food nearby' (F5),data,open team question O5,0.5885,0.1644,23.2,drop,-0.0048,9e-05
+C3,cap food-court counts at 20,data,open question O7: long tail up to 69,0.5939,0.16428,23.2,drop,0.0005,-4e-05
+C4,let every number fact curve,model,curved links in Part 4d (weak spot 3),0.6023,0.16359,23.1,KEEP,0.009,-0.00072
+C5,competition x sit-down,model,maybe nearby competition hurts restaurants more than take-out,0.593,0.16419,23.2,drop,-0.0003,-0.00012
+C6,drop renter share,data,open question O6: it moves with income and density,0.5917,0.16444,23.3,drop,-0.0017,0.00013
+C7,boosted trees instead of the formula,model,is the straight-line model what holds us back? (weak spot 2),0.5912,0.16445,22.6,drop,-0.0021,0.00013
+C8,add DineSafe inspection history (F8),data,NOT ALLOWED in the main model (frozen design 19); shown as a warning,0.617,0.16291,23.2,not allowed (biased fact),0.0237,-0.0014
