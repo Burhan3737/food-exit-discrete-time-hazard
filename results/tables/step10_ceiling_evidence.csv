@@ -1,0 +1,4 @@
+,C-index on train (what it learned from),C-index on test (final exam),gap
+Version 1 full,0.6012,0.6044,-0.0031
+Version 2 full,0.6102,0.5983,0.0118
+boosted trees (same facts),0.7226,0.6015,0.1211

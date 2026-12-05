@@ -1,0 +1,7 @@
+,h,metric,n,A,B,B_minus_A,ci_low,ci_high,share_B_better,version,variant,verdict
+0,1,cindex,3481,0.5595,0.584,0.0244,0.0059,0.0439,0.995,1,closed rule E1,"full better, beyond luck"
+2,1,cindex,3481,0.6082,0.6462,0.038,0.0088,0.0661,0.993,1,closed rule E3,"full better, beyond luck"
+4,1,cindex,3481,0.5801,0.6045,0.0244,0.005,0.0453,0.991,1,logit formula,"full better, beyond luck"
+6,1,cindex,3481,0.5612,0.5794,0.0182,-0.0014,0.0392,0.967,2,closed rule E1,not sure (range includes 0)
+8,1,cindex,3481,0.6023,0.6544,0.052,0.0243,0.0814,0.999,2,closed rule E3,"full better, beyond luck"
+10,1,cindex,3481,0.5816,0.5987,0.0171,-0.0028,0.0384,0.956,2,logit formula,not sure (range includes 0)

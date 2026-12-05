@@ -1,0 +1,27 @@
+,version,kind,model,C-index,Brier,gain vs baseline,loss vs full
+0,1,add_one,baseline,0.5801,0.158,0.0,
+1,1,add_one,full,0.6044,0.1565,0.0243,
+2,1,add_one,baseline+competition,0.6003,0.157,0.0202,
+3,1,add_one,baseline+other_food_context,0.5777,0.1581,-0.0025,
+4,1,add_one,baseline+same_building,0.5797,0.1579,-0.0004,
+5,1,add_one,baseline+region,0.5857,0.1578,0.0056,
+6,1,add_one,baseline+census,0.5893,0.1575,0.0092,
+7,1,add_one,baseline+transit,0.5899,0.1577,0.0098,
+8,1,leave_one_out,full-competition,0.5933,0.1572,,-0.011
+9,1,leave_one_out,full-same_building,0.608,0.1565,,0.0036
+10,1,leave_one_out,full-region,0.6043,0.1565,,-0.0001
+11,1,leave_one_out,full-census,0.6009,0.1568,,-0.0035
+12,1,leave_one_out,full-transit,0.6048,0.1565,,0.0004
+13,2,add_one,baseline,0.5812,0.157,0.0,
+14,2,add_one,full,0.5983,0.1556,0.0171,
+15,2,add_one,baseline+competition,0.601,0.1561,0.0198,
+16,2,add_one,baseline+other_food_context,0.5902,0.1567,0.009,
+17,2,add_one,baseline+same_building,0.5792,0.1565,-0.002,
+18,2,add_one,baseline+region,0.588,0.1568,0.0067,
+19,2,add_one,baseline+census,0.5896,0.1566,0.0084,
+20,2,add_one,baseline+transit,0.5819,0.1568,0.0007,
+21,2,leave_one_out,full-competition,0.5889,0.1562,,-0.0095
+22,2,leave_one_out,full-same_building,0.601,0.1558,,0.0026
+23,2,leave_one_out,full-region,0.5985,0.1556,,0.0002
+24,2,leave_one_out,full-census,0.5955,0.1558,,-0.0029
+25,2,leave_one_out,full-transit,0.6028,0.1556,,0.0044

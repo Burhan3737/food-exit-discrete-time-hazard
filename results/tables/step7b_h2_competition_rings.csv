@@ -1,0 +1,4 @@
+,hazard_ratio,ci_low,ci_high,p_value,H2 expects,met?
+0-100 m,1.091,1.033,1.154,0.002,at least 1.05,True
+100-250 m,1.007,0.939,1.081,0.84,at most 0.95,False
+250-500 m,0.921,0.849,1.0,0.051,(not part of H2),

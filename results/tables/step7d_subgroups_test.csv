@@ -1,0 +1,9 @@
+,h,metric,n,A,B,B_minus_A,ci_low,ci_high,share_B_better,version,group,verdict
+0,1,cindex,1840,0.5681,0.5675,-0.0006,-0.0268,0.0265,0.484,1,downtown core,not sure (range includes 0)
+2,1,cindex,1641,0.5892,0.6291,0.0398,0.0112,0.0697,0.998,1,suburbs,"full better, beyond luck"
+4,1,cindex,1919,0.5586,0.5777,0.0191,-0.0118,0.0467,0.896,1,sit-down (eating),not sure (range includes 0)
+6,1,cindex,1562,0.5806,0.6278,0.0472,0.0199,0.0752,0.999,1,take-out / retail,"full better, beyond luck"
+8,1,cindex,1840,0.5696,0.5767,0.007,-0.0204,0.0335,0.695,2,downtown core,not sure (range includes 0)
+10,1,cindex,1641,0.5893,0.6129,0.0236,-0.0047,0.0538,0.944,2,suburbs,not sure (range includes 0)
+12,1,cindex,1919,0.557,0.5671,0.0101,-0.0212,0.0377,0.748,2,sit-down (eating),not sure (range includes 0)
+14,1,cindex,1562,0.5885,0.6276,0.0391,0.0115,0.0664,0.997,2,take-out / retail,"full better, beyond luck"

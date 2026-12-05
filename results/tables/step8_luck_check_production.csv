@@ -1,0 +1,9 @@
+,h,metric,n,A,B,B_minus_A,ci_low,ci_high,share_B_better,version,verdict
+0,1,cindex,3941,0.5432,0.5546,0.0114,-0.0082,0.0323,0.859,1,not sure (range includes 0)
+1,1,brier,3941,0.15,0.1497,-0.0003,-0.0011,0.0005,0.791,1,not sure (range includes 0)
+2,2,cindex,3789,0.5354,0.5471,0.0117,-0.0039,0.0272,0.924,1,not sure (range includes 0)
+3,2,brier,3789,0.221,0.2205,-0.0004,-0.0017,0.001,0.75,1,not sure (range includes 0)
+4,1,cindex,3941,0.5439,0.5464,0.0025,-0.0184,0.0239,0.568,2,not sure (range includes 0)
+5,1,brier,3941,0.1455,0.1461,0.0005,-0.0003,0.0014,0.125,2,not sure (range includes 0)
+6,2,cindex,3789,0.5359,0.5363,0.0003,-0.0158,0.0168,0.518,2,not sure (range includes 0)
+7,2,brier,3789,0.2155,0.2169,0.0015,0.0,0.0029,0.024,2,not sure (range includes 0)

@@ -1,0 +1,7 @@
+stage,baseline C (1st renewal),full C (1st renewal),location gain (95% range),in plain words
+"Step 2: practice, Version 1",0.577,0.593,-,location helps a little; predicts too many closures
+"Step 4: practice, Version 2",0.577,0.602,-,"2 of 8 changes kept: no year trend, curved effects"
+"Step 5-6: final exam, Version 1",0.58,0.604,+0.024 (+0.005 to +0.045),H1 met: location helps beyond luck
+"Step 5-6: final exam, Version 2",0.581,0.598,+0.017 (-0.003 to +0.039),best calibrated; ranking gain just misses the bar
+"Step 8: production 2022-23, Version 1",0.543,0.555,+0.011 (-0.008 to +0.032),"weaker: the world changed, re-train before use"
+"Step 8: production 2022-23, Version 2",0.544,0.546,+0.002 (-0.018 to +0.024),location gain gone in today's data

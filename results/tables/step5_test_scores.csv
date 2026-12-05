@@ -1,0 +1,11 @@
+model,renewal,businesses,C-index,Brier,real % closed,predicted %
+year-only,1,3481.0,0.5,0.1588,19.7,22.2
+year-only,2,1668.0,0.5,0.2154,31.1,34.5
+baseline (version 1),1,3481.0,0.58,0.158,19.7,23.6
+baseline (version 1),2,1668.0,0.589,0.2127,31.1,35.8
+full (version 1),1,3481.0,0.604,0.1565,19.7,23.3
+full (version 1),2,1668.0,0.598,0.2108,31.1,35.4
+baseline (version 2),1,3481.0,0.581,0.157,19.7,22.2
+baseline (version 2),2,1668.0,0.589,0.2109,31.1,33.9
+full (version 2),1,3481.0,0.598,0.1556,19.7,21.9
+full (version 2),2,1668.0,0.597,0.2091,31.1,33.6
