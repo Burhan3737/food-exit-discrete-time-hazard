@@ -166,6 +166,8 @@ food-exit-discrete-time-hazard/
 ├── tests/                    pytest, one file per feature + build/loader
 ├── notebooks/
 │   └── 01_eda_and_model_skeleton.ipynb   the whole analysis: exploration + modelling journey (Steps 1-10)
+├── presentation/
+│   └── cp610_food_exit_presentation.pptx (+ .pdf)   17-slide class presentation with speaker notes
 ├── results/
 │   ├── tables/               every results table from the notebook (CSV, committed)
 │   └── figures/              every results chart from the notebook (PNG, committed)
