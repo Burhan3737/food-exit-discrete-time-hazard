@@ -88,7 +88,9 @@ The same as a printable team guide with data-source and code links, plus next st
 **[`docs/guide/feature_guide.pdf`](docs/guide/feature_guide.pdf)** (rebuild with `python docs/guide/build_guide.py`; needs pandoc and Microsoft Edge).
 What to do next, from the dataset to the report (model choice, transformations, experiments, dates):
 **[`docs/guide/modelling_roadmap.pdf`](docs/guide/modelling_roadmap.pdf)**.
-Start working here: **[`notebooks/01_eda_and_model_skeleton.ipynb`](notebooks/01_eda_and_model_skeleton.ipynb)** (explore the data step by step; the model functions are a skeleton to fill in). Open it in VS Code with the `.venv` kernel.
+**The whole analysis, start to finish, in plain English: [`notebooks/01_eda_and_model_skeleton.ipynb`](notebooks/01_eda_and_model_skeleton.ipynb)**: data exploration, then the modelling journey (Version 1 as planned, practice scores, weak spots, improvements tried one at a time on validate, the final test taken once, bootstrap, experiments, the 2022-23 production test, failure map, limitations). Run All takes about 3 minutes; every table and chart is also saved to `results/`. Open it in VS Code with the `.venv` kernel, or in JupyterLab (on Windows from a `subst` drive, because long paths are off).
+
+**Results in one line:** adding location facts improves the ranking of who closes by the 1st renewal by +0.024 C-index on the 2016-17 test set (Version 1, bootstrap 95% CI +0.005 to +0.045), mainly through same-type competition within 100 m; on 2022-23 openings the model is weaker (C about 0.55) because closing rates and several links changed. Details and limitations: notebook Parts 12-18 and `docs/decisions.md` §2b.
 
 Main dataset (E2, snapshot 2026-12-03):
 
@@ -98,6 +100,7 @@ Main dataset (E2, snapshot 2026-12-03):
 | validate (2015) | 1,766 | 1,763 | 1,766 | 375 | k = 1 (censor 2017-12-31) |
 | test (2016-17) | 3,491 | 3,481 | 4,815 | 869 | 2016 to k = 2, 2017 to k = 1 (censor 2019-12-31) |
 | unused (2018-19) | 3,391 | 0 | 0 | 0 | outcomes run into COVID |
+| production (2022-23) | 3,947 | 3,941 | 8,323 | 1,384 | evaluation only (decision A11); censor = snapshot |
 
 ## 4. Start training
 
@@ -156,10 +159,16 @@ food-exit-discrete-time-hazard/
 │   ├── f0_openings.py ... f11_station.py   one script per feature
 │   ├── feature_sets.py       feature groups, transforms, column docs (single source of truth)
 │   ├── build_dataset.py      final tables + data dictionary
-│   └── model_data.py         loader for modelling
+│   └── model_data.py         loader for modelling (train-only transforms, optional caps/squares/interactions)
+├── modelling/
+│   └── hazard.py             fit, hazard ratios, predictions, C-index/Brier, calibration, bootstrap,
+│                             frozen Versions 1-2, boosting benchmark, failure table, Moran's I
 ├── tests/                    pytest, one file per feature + build/loader
 ├── notebooks/
-│   └── 01_eda_and_model_skeleton.ipynb   data exploration + what the model receives + model skeleton
+│   └── 01_eda_and_model_skeleton.ipynb   the whole analysis: exploration + modelling journey (Steps 1-10)
+├── results/
+│   ├── tables/               every results table from the notebook (CSV, committed)
+│   └── figures/              every results chart from the notebook (PNG, committed)
 ├── data/
 │   ├── manifest.json         every raw file: URL, SHA-256, download date, SNAPSHOT_DATE (committed)
 │   ├── reference/            ttc_station_dates.csv, built by hand from the TTC page (committed)

@@ -50,8 +50,11 @@ Numbers are from the 2026-12-03 data snapshot.
 ## 2b. Modelling decisions (chosen on the validate split only; test untouched until frozen)
 
 Keep rule, fixed before any result: keep a change if validate C-index (1st renewal) rises by at least 0.005
-with Brier not worse, or Brier falls with C-index not lower by more than 0.002. Every change is applied the
-same way to baseline and full. Full story with numbers: `notebooks/01_eda_and_model_skeleton.ipynb`, Part 9.
+with Brier not worse, or Brier falls with C-index not lower by more than 0.002. Disclosure: when the rule was
+applied, Brier falls below 0.0002 (about half a luck-only difference on validate) were treated as no change;
+this decided C3 (cap, -0.00004) and C5 (interaction, -0.00013), both with C-index changes under 0.001, and was
+settled before the test set was scored. Every change is applied the
+same way to baseline and full. Full story with numbers: `notebooks/01_eda_and_model_skeleton.ipynb`, Parts 10-11.
 
 | # | Decision | Validate evidence (Full, 1st renewal; Version 1: C 0.5933, Brier 0.16432, predicted 23.2% vs observed 21.2%) | Code |
 |---|---|---|---|
@@ -65,6 +68,17 @@ same way to baseline and full. Full story with numbers: `notebooks/01_eda_and_mo
 
 **Version 2 (frozen 2026-12-05) = Version 1 + M1 + M2.** Validate: baseline C 0.5774, full C 0.6024; full vs
 Version 1 full: +0.009 C (bootstrap 95% CI -0.004 to +0.022), Brier -0.0010 (CI -0.0017 to -0.0002).
+
+**Test and production results (scored once, after freezing; notebook Parts 12-15, `results/tables/`):**
+
+| | Baseline C | Full C | Full - baseline (bootstrap 95% CI) | Verdict |
+|---|---|---|---|---|
+| Version 1, test, 1st renewal | 0.580 | 0.604 | +0.024 (+0.005 to +0.045) | H1 met |
+| Version 2, test, 1st renewal | 0.581 | 0.598 | +0.017 (-0.003 to +0.039) | best calibrated (Brier 0.1556); M2's gain did not repeat |
+| Version 1, production 2022-23 | 0.543 | 0.555 | +0.011 (-0.008 to +0.032) | weaker; drift (first-year closing 22% -> 17%) |
+| Version 2, production 2022-23 | 0.544 | 0.546 | +0.002 (-0.018 to +0.024) | location gain not beyond luck |
+
+Neither version is changed after these results.
 
 ## 3. Open decisions for the team
 

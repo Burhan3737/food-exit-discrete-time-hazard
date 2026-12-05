@@ -350,10 +350,13 @@ The feature files in `data/features/` are never read by the model directly; they
 
 | File | One row is | Rows | Exits (events) | Used for |
 |---|---|---|---|---|
-| `openings.csv` | an opening (2010-2019) | 17,920 | 13,639 E2 exits by the snapshot (before split censoring) | Description, maps, and the evaluation frame (C-index, Brier) |
-| `person_period_e2.csv` | an opening in one licence-year | 22,082 | 4,121 | **Main model fit** (baseline and full) |
-| `person_period_e1.csv` | same | 20,987 | 5,173 | Sensitivity: exit = first licence cancelled |
-| `person_period_e3.csv` | same | 22,082 | 1,454 | Sensitivity: exit = address goes dark |
+| `openings.csv` | an opening (2010-2019) | 17,920 (+3,947 production) | 13,639 E2 exits by the snapshot (before split censoring) | Description, maps, and the evaluation frame (C-index, Brier) |
+| `person_period_e2.csv` | an opening in one licence-year | 22,082 (+8,323) | 4,121 (+1,384) | **Main model fit** (baseline and full) |
+| `person_period_e1.csv` | same | 20,987 (+8,156) | 5,173 (+1,570) | Sensitivity: exit = first licence cancelled |
+| `person_period_e3.csv` | same | 22,082 (+8,323) | 1,454 (+494) | Sensitivity: exit = address goes dark |
+
+Since decision A11 the same files also hold the evaluation-only **production** cohort (2022-23 openings, `split == "production"`): 3,947 more openings and, per table, the extra person-years shown in brackets. Every 2010-2019 row is unchanged. Production rows are never used for training or any modelling choice.
+
 
 ### Which openings get rows
 

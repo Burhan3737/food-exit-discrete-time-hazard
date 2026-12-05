@@ -466,11 +466,13 @@ open station, one after it about 0.4 km.
 
 | File | One row is | Rows | Exits | What we use it for |
 |---|---|---|---|---|
-| `data/features/fN_*.csv` | an opening | 17,920 each | | Inputs to the build step only; the model never reads them |
-| `data/final/openings.csv` | an opening, all 75 columns | 17,920 | 13,639 (E2, by the snapshot) | Description, maps, and **evaluation** (C-index, Brier) |
-| `data/final/person_period_e2.csv` | an opening in one licence-year | 22,082 | 4,121 | **Training the main model** (Baseline and Full) |
-| `data/final/person_period_e1.csv` | same, exit rule E1 | 20,987 | 5,173 | Sensitivity check |
-| `data/final/person_period_e3.csv` | same, exit rule E3 | 22,082 | 1,454 | Sensitivity check |
+| `data/features/fN_*.csv` | an opening | 17,920 each (+3,947 production) | | Inputs to the build step only; the model never reads them |
+| `data/final/openings.csv` | an opening, all 75 columns | 17,920 (+3,947 production) | 13,639 (E2, by the snapshot) | Description, maps, and **evaluation** (C-index, Brier) |
+| `data/final/person_period_e2.csv` | an opening in one licence-year | 22,082 (+8,323) | 4,121 (+1,384) | **Training the main model** (Baseline and Full) |
+| `data/final/person_period_e1.csv` | same, exit rule E1 | 20,987 (+8,156) | 5,173 (+1,570) | Sensitivity check |
+| `data/final/person_period_e3.csv` | same, exit rule E3 | 22,082 (+8,323) | 1,454 (+494) | Sensitivity check |
+
+Numbers in brackets are the **production** businesses (opened 2022-23), added later only to test the finished model on today's businesses. They are never used for training, and the 2010-2019 rows did not change.
 
 Built by [`build_dataset.py`][build]; loaded for the model by [`model_data.py`][modeldata]. The full
 report is `data/final/dataset_report.txt`.

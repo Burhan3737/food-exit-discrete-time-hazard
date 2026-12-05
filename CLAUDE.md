@@ -35,12 +35,15 @@ request 2026-12-05; raw/generated data never committed); remind once per task of
 ## State (2026-12-05)
 
 - The dataset pipeline is complete: `python run_pipeline.py` builds F0-F11 and `data/final/` from raw data
-  in about 6 minutes; 84 tests pass. Main table `person_period_e2.csv`: 22,082 person-years, 4,121 exits in
+  in about 6 minutes; 86 tests pass. Main table `person_period_e2.csv`: 22,082 person-years, 4,121 exits in
   train/validate/test, plus the evaluation-only **production** cohort (2022-23 openings, decision A11):
   3,941 businesses, 8,323 person-years, 1,384 exits. Adding it left every 2010-2019 row identical (checked).
 - `data_prep/model_data.py::load_model_data()` gives train/validate/test/production design matrices with
   train-only transforms. `modelling/hazard.py`: fit, hazard ratios, predictions, C-index/Brier, calibration,
   paired bootstrap, feature-set runs, failure table, Moran's I (tests in `tests/test_modelling.py`).
+- **Goal status (2026-12-05): met.** The notebook runs end to end (Steps 1-10 + summary, ~3 min); results in
+  `results/` and `docs/decisions.md` §2b (M1-M7, test/production table). Version 2 is frozen; nothing may be
+  changed because of test or production results. Remaining: E2 hand audit (O3), the IEEE report.
 - The wider project notes (proposal, plan, grading history) live outside this repo in the course folder
   `CP-610_Data_Analysis/project/context.md`.
 
