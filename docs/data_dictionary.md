@@ -48,7 +48,7 @@ Tables: `data/final/openings.csv` (one row per opening, all columns marked O) an
 | `licence_no` | O/P | id | str | Licence number of the business's first licence (opening licence); key part 1 | e.g. B71-3962465 |
 | `opening_date` | O/P | id | date | Issued date of the first licence = opening date; key part 2 | YYYY-MM-DD |
 | `business_id` | O/P | id | str | Business (licence chain linked by E2) id = licence number of its first licence | same as licence_no for openings |
-| `split` | O/P | id | category | Chronological split by opening year | train 2010-14 / validate 2015 / test 2016-17 / unused 2018-19 |
+| `split` | O/P | id | category | Chronological split by opening year | train 2010-14 / validate 2015 / test 2016-17 / unused 2018-19 / production 2022-23 (evaluation only) |
 | `category` | O | descriptive | category | Licence category of the first licence | EATING OR DRINKING ESTABLISHMENT, EXPANDED ..., TAKE-OUT OR RETAIL FOOD ESTABLISHMENT |
 | `address_clean` | O | descriptive | str | Cleaned licence address (no unit) | e.g. 123 QUEEN ST W |
 | `address_point_id` | O | descriptive | str | Matched Toronto Address Point id | blank if unmatched |
@@ -79,7 +79,7 @@ Tables: `data/final/openings.csv` (one row per opening, all columns marked O) an
 | `e3_exit_date` | O | label | date | E3 exit date (= E2 exit date when e3_exit = 1) | YYYY-MM-DD or blank |
 | `e3_exit_year` | O | label | int | E3 licence-year of exit (= E2 exit_year when e3_exit = 1) | 1, 2, ... or blank |
 | `e3_censor_year` | O | label | int | E3 only: E2 exit without the address going dark; censored at this licence-year (observed through it, no event) | 1, 2, ... or blank |
-| `label_censor_date` | O | label | date | Split censor date C (train 2016-01-01, validate 2017-12-31, test 2019-12-31) | YYYY-MM-DD; blank for unused |
+| `label_censor_date` | O | label | date | Split censor date C (train 2016-01-01, validate 2017-12-31, test 2019-12-31, production = data snapshot) | YYYY-MM-DD; blank for unused |
 | `k_observed` | O | label | int | Fully resolved licence-years under C: floor((C - 180 d - opening).days / 365.25 - 0.5), min 0 | 0, 1, 2, ...; blank for unused |
 
 ## flags (build_dataset.py)
@@ -87,7 +87,7 @@ Tables: `data/final/openings.csv` (one row per opening, all columns marked O) an
 | Column | In | Group | Type | Description | Unit / values |
 |---|---|---|---|---|---|
 | `has_coords` | O | eligibility | flag | Opening has x/y coordinates | 0/1 |
-| `model_eligible` | O | eligibility | flag | split in train/validate/test AND has_coords AND nbhd140_id present | 0/1 |
+| `model_eligible` | O | eligibility | flag | split in train/validate/test/production AND has_coords AND nbhd140_id present (gets person-period rows) | 0/1 |
 
 ## person-period (build_dataset.py)
 

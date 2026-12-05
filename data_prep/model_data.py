@@ -35,7 +35,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import feature_sets as fs  # noqa: E402
-from build_dataset import FINAL, MODEL_SPLITS, spells  # noqa: E402
+from build_dataset import EVAL_SPLITS, FINAL, spells  # noqa: E402
 
 LOG = logging.getLogger("model_data")
 HORIZONS = (1, 2)                 # 1st and 2nd renewal
@@ -146,6 +146,7 @@ class ModelData:
     validate: SplitData
     test: SplitData
     dropped: dict = field(default_factory=dict)
+    production: SplitData | None = None   # 2022-23 openings, evaluation only (decision A11)
 
     def __getitem__(self, split: str) -> SplitData:
         return getattr(self, split)
@@ -211,7 +212,7 @@ def load_model_data(definition: str = "e2", feature_set: str | list[str] = "full
     ok_pp = pp[check].notna().all(axis=1)
     ok_op = ops[check].notna().all(axis=1)
     dropped = {}
-    for s in MODEL_SPLITS:
+    for s in EVAL_SPLITS:
         m = pp["split"] == s
         dropped[s] = {"rows": int((m & ~ok_pp).sum()), "openings": int(((ops["split"] == s) & ~ok_op).sum()),
                       "events": int(pp.loc[m & ~ok_pp, "event"].sum())}
@@ -222,13 +223,14 @@ def load_model_data(definition: str = "e2", feature_set: str | list[str] = "full
 
     tr = DesignTransformer(feats, impute=impute).fit(pp[pp["split"] == "train"])
     parts = {}
-    for s in MODEL_SPLITS:
+    for s in EVAL_SPLITS:
         d = pp[pp["split"] == s].reset_index(drop=True)
         parts[s] = SplitData(X=tr.transform(d), y=d["event"].astype(int), groups=d[fs.CLUSTER].astype(int),
                              ids=d[["licence_no", "opening_date", "business_id", "k"]],
                              openings=ops[ops["split"] == s].reset_index(drop=True))
     name = feature_set if isinstance(feature_set, str) else "custom"
-    return ModelData(definition, name, feats, tr, parts["train"], parts["validate"], parts["test"], dropped)
+    return ModelData(definition, name, feats, tr, parts["train"], parts["validate"], parts["test"], dropped,
+                     production=parts.get("production"))
 
 
 if __name__ == "__main__":
@@ -236,7 +238,7 @@ if __name__ == "__main__":
     for fset in ("baseline", "full"):
         md = load_model_data("e2", fset)
         print(f"\n{fset}: features {md.features}")
-        for s in MODEL_SPLITS:
+        for s in EVAL_SPLITS:
             p = md[s]
             print(f"  {s}: X {p.X.shape}, events {int(p.y.sum())}, openings {len(p.openings)}")
         print("  design columns:", list(md.train.X.columns))

@@ -169,7 +169,7 @@ def main() -> None:
                         "prior_licence": by["operator_has_prior_licence"].mean(),
                         "prior_cancel": by["operator_has_prior_cancel"].mean(),
                         "client_name_missing": by["operator_name_missing"].mean()})
-    tab = tab.reindex([s for s in ["train", "validate", "test", "unused"] if s in tab.index])
+    tab = tab.reindex([s for s in ["train", "validate", "test", "unused", "production"] if s in tab.index])
     rep.append(tab.round(3).to_string())
     rep += ["", "BY OPENING YEAR (share = 1; history window grows with time, so later years can score higher)"]
     by = out.groupby(out["opening_date"].dt.year)

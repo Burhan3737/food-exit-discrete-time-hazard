@@ -1,7 +1,8 @@
 """F0: geocoded openings table (shared base for every other feature).
 
 Outputs
-  data/features/f0_openings.csv   one row per food business opened 2010-01-01..2019-12-31
+  data/features/f0_openings.csv   one row per food business opened 2010-01-01..2019-12-31, plus the
+                                  evaluation-only production cohort opened 2022-01-01..2023-12-31
   data/features/f0_licences.csv   one row per food licence (all years) with business_id, building_key
   data/features/f0_report.txt
 
@@ -28,6 +29,9 @@ FUZZY_THRESHOLD = 90          # used only if NAME_MATCH == "fuzzy" (rapidfuzz ra
 STILL_OPEN_DAYS = 180         # last cancel this close to the snapshot -> still open
 
 OPEN_FROM, OPEN_TO = pd.Timestamp("2010-01-01"), pd.Timestamp("2019-12-31")
+# Production cohort (decision A11): businesses opened after COVID, used ONLY to test the frozen model on
+# current data. Never trained on, never used for a modelling choice. 2020-21 (COVID) are not built.
+PROD_FROM, PROD_TO = pd.Timestamp("2022-01-01"), pd.Timestamp("2023-12-31")
 
 OPEN_COLS = ["licence_no", "opening_date", "business_id", "split", "category", "address_clean",
              "address_point_id", "building_key", "x_2952", "y_2952", "lat", "lon", "ward",
@@ -39,8 +43,8 @@ LIC_COLS = ["licence_no", "business_id", "category", "issued", "cancel_date", "a
 
 def split_for(d: pd.Series) -> pd.Series:
     y = d.dt.year
-    return pd.Series(np.select([y <= 2014, y == 2015, y <= 2017, y <= 2019],
-                               ["train", "validate", "test", "unused"], default=""), index=d.index)
+    return pd.Series(np.select([y <= 2014, y == 2015, y <= 2017, y <= 2019, (y >= 2022) & (y <= 2023)],
+                               ["train", "validate", "test", "unused", "production"], default=""), index=d.index)
 
 
 def exit_year(opening: pd.Series, exit_: pd.Series) -> pd.Series:
@@ -193,7 +197,9 @@ def main() -> None:
 
     rep.append(f"businesses (all years): {len(biz)}; multi-licence: {(biz['n_licences'] > 1).mean():.1%}")
 
-    op = biz[(biz["opening_date"] >= OPEN_FROM) & (biz["opening_date"] <= OPEN_TO)].copy()
+    main = (biz["opening_date"] >= OPEN_FROM) & (biz["opening_date"] <= OPEN_TO)
+    prod = (biz["opening_date"] >= PROD_FROM) & (biz["opening_date"] <= PROD_TO)
+    op = biz[main | prod].copy()
     op = op[OPEN_COLS].sort_values(["opening_date", "licence_no"]).reset_index(drop=True)
 
     # ---- checks ----
@@ -202,6 +208,8 @@ def main() -> None:
     pre = food[food["issued"] < OPEN_FROM]["business_id"]
     assert not op["business_id"].isin(pre).any(), "opening contains a pre-2010 licence"
 
+    op_all = op
+    op = op_all[op_all["split"] != "production"]          # the report's main figures stay 2010-2019
     rep += ["", f"OPENINGS 2010-2019: {len(op)}  (proposal, earlier definition: 24,559)"]
     rep.append("per year: " + op["opening_date"].dt.year.value_counts().sort_index().to_string().replace("\n", "; "))
     rep.append("per split: " + op["split"].value_counts().to_string().replace("\n", "; "))
@@ -224,8 +232,13 @@ def main() -> None:
     rep.append(f"licences whose building root differs from the matched point (mall/property grouping, D5): "
                f"{(food['building_root'].notna() & (food['building_root'] != food['address_point_id'])).sum()}")
 
+    pr = op_all[op_all["split"] == "production"]
+    rep += ["", f"PRODUCTION COHORT (evaluation only, decision A11): openings {PROD_FROM.date()}..{PROD_TO.date()}: {len(pr)}"]
+    rep.append("per year: " + pr["opening_date"].dt.year.value_counts().sort_index().to_string().replace("\n", "; "))
+    rep.append(f"E2 exits by snapshot: {pr['e2_exit'].mean():.1%}; with coordinates: {pr['x_2952'].notna().mean():.2%}")
+
     FEAT.mkdir(parents=True, exist_ok=True)
-    op.to_csv(FEAT / "f0_openings.csv", index=False, date_format="%Y-%m-%d")
+    op_all.to_csv(FEAT / "f0_openings.csv", index=False, date_format="%Y-%m-%d")
     food[LIC_COLS].sort_values(["issued", "licence_no"]).to_csv(
         FEAT / "f0_licences.csv", index=False, date_format="%Y-%m-%d")
     write_report("f0_report.txt", rep)

@@ -80,7 +80,10 @@ def test_outputs():
     lic = pd.read_csv(FEAT / "f0_licences.csv", parse_dates=["issued"])
     assert list(op.columns) == f0.OPEN_COLS and list(lic.columns) == f0.LIC_COLS
     assert not op.duplicated(["licence_no", "opening_date"]).any()
-    assert op["opening_date"].between("2010-01-01", "2019-12-31").all()
+    main = op["opening_date"].between("2010-01-01", "2019-12-31")
+    prod = op["opening_date"].between("2022-01-01", "2023-12-31")
+    assert (main | prod).all()                                  # 2020-21 (COVID) never built
+    assert ((op["split"] == "production") == prod).all()        # production = 2022-23 exactly (A11)
     assert lic["licence_no"].is_unique and lic["business_id"].notna().all()
     # as-of / opening rule: no opening's business contains a licence issued before 2010
     pre = set(lic.loc[lic["issued"] < "2010-01-01", "business_id"])

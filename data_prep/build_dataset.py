@@ -38,6 +38,11 @@ from f0_openings import STILL_OPEN_DAYS, exit_year  # noqa: E402
 CENSOR_DATES = {"train": "2016-01-01", "validate": "2017-12-31", "test": "2019-12-31"}
 LOOKAHEAD_DAYS = STILL_OPEN_DAYS          # 180: same still-open rule as E2
 MODEL_SPLITS = tuple(CENSOR_DATES)
+# Production cohort (decision A11): 2022-23 openings, evaluation only. Its censor date is the data
+# snapshot (same 180-day look-ahead), so its labels use everything known today. It gets person-period
+# rows so the frozen model can be scored on it; it is never used for training or for any choice.
+PRODUCTION = "production"
+EVAL_SPLITS = MODEL_SPLITS + (PRODUCTION,)
 DEFINITIONS = ("e2", "e1", "e3")          # E2 main, E1/E3 sensitivity
 
 FINAL = ROOT / "data" / "final"
@@ -178,7 +183,7 @@ def add_flags(op: pd.DataFrame) -> pd.DataFrame:
     op = op.copy()
     op["has_coords"] = (op["x_2952"].notna() & op["y_2952"].notna()).astype(int)
     nb = op[fs.CLUSTER] if fs.CLUSTER in op.columns else pd.Series(np.nan, index=op.index)
-    op["model_eligible"] = (op["split"].isin(MODEL_SPLITS) & (op["has_coords"] == 1)
+    op["model_eligible"] = (op["split"].isin(EVAL_SPLITS) & (op["has_coords"] == 1)
                             & nb.notna()).astype(int)
     return op
 
@@ -232,7 +237,7 @@ def sanity_checks(pp: pd.DataFrame, op: pd.DataFrame, definition: str,
         ("rows are k = 1..n with no gaps", bool(((per["kmin"] == 1) & (per["kmax"] == per["n"])).all())),
         ("no row with k beyond the censor rule (k <= k_observed)", bool((pp["k"].to_numpy() <= lim).all())),
         ("only eligible model-split openings have rows",
-         bool(pp["split"].isin(MODEL_SPLITS).all() and per.index.isin(el.index).all())),
+         bool(pp["split"].isin(EVAL_SPLITS).all() and per.index.isin(el.index).all())),
         ("rows per business == last_k", bool((per["n"] == sp.loc[per.index, "last_k"]).all())
          and int(sp["last_k"].sum()) == len(pp)),
         ("events == openings whose exit falls in an observed year", int(pp["event"].sum()) == int(sp["event"].sum())),
@@ -245,20 +250,20 @@ def build_report(op: pd.DataFrame, pps: dict[str, pd.DataFrame], feature_cols: l
                  checks: dict[str, list[tuple[str, bool]]], join_log: list[str], snap: pd.Timestamp,
                  max_k: int | None) -> list[str]:
     r = [f"Final dataset report  (SNAPSHOT_DATE {snap.date()})",
-         f"censor dates: {CENSOR_DATES}; look-ahead {LOOKAHEAD_DAYS} d; max_k = {max_k}", "",
+         f"censor dates: {CENSOR_DATES}, {PRODUCTION} = snapshot; look-ahead {LOOKAHEAD_DAYS} d; max_k = {max_k}", "",
          "INPUTS"] + join_log + [""]
     r.append(f"openings: {len(op)}")
     t = op.groupby("split").agg(openings=("licence_no", "size"), has_coords=("has_coords", "sum"),
                                 nbhd=(fs.CLUSTER, lambda s: int(s.notna().sum())),
                                 eligible=("model_eligible", "sum"))
     r += ["rows per split:", t.to_string(), ""]
-    m = op[op["split"].isin(MODEL_SPLITS)]
+    m = op[op["split"].isin(EVAL_SPLITS)]
     r.append("ELIGIBILITY LOSSES (model splits)")
     r.append(f"  no coordinates: {int((m['has_coords'] == 0).sum())}")
     r.append(f"  coordinates but no nbhd140_id: {int(((m['has_coords'] == 1) & m[fs.CLUSTER].isna()).sum())}")
     r.append(f"  eligible: {int(m['model_eligible'].sum())} of {len(m)}")
     el = op[op["model_eligible"] == 1]
-    z = el[el["k_observed"] == 0].groupby("split").size().reindex(MODEL_SPLITS, fill_value=0)
+    z = el[el["k_observed"] == 0].groupby("split").size().reindex(EVAL_SPLITS, fill_value=0)
     r.append("  eligible openings with zero resolved licence-years (no rows): "
              + ", ".join(f"{s} {int(v)}" for s, v in z.items()))
     r.append("  k_observed distribution among eligible openings:\n"
@@ -273,7 +278,7 @@ def build_report(op: pd.DataFrame, pps: dict[str, pd.DataFrame], feature_cols: l
         s = pp.groupby("split").agg(businesses=("k", lambda x: int((x == 1).sum())),
                                     person_years=("k", "size"), events=("event", "sum"))
         s["events_per_person_year"] = (s["events"] / s["person_years"]).round(4)
-        r.append(s.reindex(MODEL_SPLITS).to_string())
+        r.append(s.reindex(EVAL_SPLITS).to_string())
         r.append(f"total rows {len(pp)}, events {int(pp['event'].sum())}")
         h = pp.groupby(["split", "k"])["event"].agg(at_risk="size", events="sum")
         h["hazard"] = (h["events"] / h["at_risk"]).round(4)
@@ -379,7 +384,7 @@ def build(feat_dir: Path = FEAT, out_dir: Path = FINAL, dictionary: Path | None 
     f0, lic, parts, missing = load_inputs(feat_dir, allow_missing, log)
     op = join_features(f0, parts, strict=not allow_missing, log=log)
     op = add_labels(op, lic, snap)
-    op = add_censoring(op)
+    op = add_censoring(op, {**CENSOR_DATES, PRODUCTION: str(snap.date())})
     op = add_flags(op)
     op = tidy_types(op)
     if fs.CLUSTER in op.columns:

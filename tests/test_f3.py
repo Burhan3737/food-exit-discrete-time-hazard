@@ -43,4 +43,4 @@ def test_output_on_real_data():
     m = pd.to_datetime(out["opening_date"]).dt.month
     assert (out["opening_month"] == m).all()
     assert (out["opening_season"] == m.map(EXPECTED)).all()
-    assert out["opening_year_c"].between(0, 9).all()
+    assert (out["opening_year_c"].between(0, 9) | out["opening_year_c"].between(12, 13)).all()   # 2010-19, 2022-23

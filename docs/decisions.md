@@ -15,8 +15,8 @@ Numbers are from the 2026-12-03 data snapshot.
 | 3 | E2 linking (main exit) | Successor at the same building key issued from 30 days before to 180 days after the cancellation, with the same cleaned operating **or** client name (exact match) | D1 |
 | 4 | Still open | Last cancellation within 180 days of the snapshot counts as still open | Brief section 3 |
 | 5 | Exit year | `ceil((exit - opening - 6 months) / 1 year)`, minimum 1 (cancellations are recorded at the missed renewal) | Proposal |
-| 6 | Openings | Businesses whose first licence was issued 2010-01-01 to 2019-12-31; licences of all years are used as history | Brief section 2 |
-| 7 | Split by opening year | train 2010-14, validate 2015, test 2016-17, unused 2018-19 | Proposal |
+| 6 | Openings | Businesses whose first licence was issued 2010-01-01 to 2019-12-31; licences of all years are used as history. *Plus the evaluation-only 2022-23 production cohort (A11), which changes no 2010-19 row.* | Brief section 2 |
+| 7 | Split by opening year | train 2010-14, validate 2015, test 2016-17, unused 2018-19. *Plus `production` 2022-23 (A11), evaluation only* | Proposal |
 | 8 | Label censor per split | train 2016-01-01, validate 2017-12-31, test 2019-12-31. Licence-year k counts only if its recording deadline (opening + k years + 6 months) plus the 180-day look-ahead is on or before the censor | Proposal + grade-6 fix |
 | 9 | As-of rule | Only information dated before the opening; open on d = issued < d and (no cancel or cancel > d) | Sheet |
 | 10 | Building key | Address Point **root** (`ADDRESS_POINT_ID_LINK`), so a mall with several street numbers is one building; text key when unmatched | D5 |
@@ -45,6 +45,7 @@ Numbers are from the 2026-12-03 data snapshot.
 | A8 | E1 = cancellation of the business's first licence; E3 = E2 exit where no food licence at all followed at the address. An E2 exit that is not an E3 exit is censored at that year | Gives every definition a complete person-period table | `build_dataset.py` |
 | A9 | Loader defaults: `max_k=4`, season reference Winter, `opening_year_c` not z-scored, `n_same_type_same_addr` left out (nested in `n_food_same_addr`) | Train has 1 person-year at k = 5; stable references; per-year coefficient | `model_data.py`, `feature_sets.py` |
 | A10 | F7 takes the municipality from the nearest Address Point within **100 m** (was 50 m) when the opening has no Address Point | The 40 DineSafe-fallback points sit up to ~75 m from an Address Point and were left without `is_core` | `NEAREST_POINT_M` in `f7_region.py` |
+| A11 | **Production cohort (added 2026-12-05 at the user's request):** businesses opened 2022-01-01 to 2023-12-31 get features and labels like every other opening, `split = "production"`, censor date = the data snapshot (same 180-day look-ahead), and person-period rows. They are used **only** to score the frozen model on current data (the proposal's original transfer test, H4). Never trained on, never used for a modelling choice. 2020-21 (COVID) are not built. Their census values come from 2016, the last census on the 140-neighbourhood model (2021 uses the 158 model), so they are older than for the test cohort | Shows how the model does on today's businesses without touching the frozen 2010-19 design: rebuilt files are identical for every 2010-19 row (checked cell by cell) | `PROD_FROM/PROD_TO` in `f0_openings.py`, `PRODUCTION` in `build_dataset.py` |
 
 ## 3. Open decisions for the team
 
