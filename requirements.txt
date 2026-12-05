@@ -16,6 +16,8 @@ pyarrow==26.0.1
 pytest==9.2.0
 # Modelling and notebooks (used after the dataset is built)
 statsmodels==0.15.0
+scikit-survival==0.28.0   # C-index for the model evaluation
+scikit-learn==1.9.1
 matplotlib==3.11.2
 # jupyterlab is not pinned: its install path exceeds the Windows 260-char limit in deep folders. Open notebooks in VS Code, or `pip install jupyterlab` if long paths are enabled.
 ipykernel==7.4.0
