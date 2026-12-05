@@ -47,6 +47,25 @@ Numbers are from the 2026-12-03 data snapshot.
 | A10 | F7 takes the municipality from the nearest Address Point within **100 m** (was 50 m) when the opening has no Address Point | The 40 DineSafe-fallback points sit up to ~75 m from an Address Point and were left without `is_core` | `NEAREST_POINT_M` in `f7_region.py` |
 | A11 | **Production cohort (added 2026-12-05 at the user's request):** businesses opened 2022-01-01 to 2023-12-31 get features and labels like every other opening, `split = "production"`, censor date = the data snapshot (same 180-day look-ahead), and person-period rows. They are used **only** to score the frozen model on current data (the proposal's original transfer test, H4). Never trained on, never used for a modelling choice. 2020-21 (COVID) are not built. Their census values come from 2016, the last census on the 140-neighbourhood model (2021 uses the 158 model), so they are older than for the test cohort | Shows how the model does on today's businesses without touching the frozen 2010-19 design: rebuilt files are identical for every 2010-19 row (checked cell by cell) | `PROD_FROM/PROD_TO` in `f0_openings.py`, `PRODUCTION` in `build_dataset.py` |
 
+## 2b. Modelling decisions (chosen on the validate split only; test untouched until frozen)
+
+Keep rule, fixed before any result: keep a change if validate C-index (1st renewal) rises by at least 0.005
+with Brier not worse, or Brier falls with C-index not lower by more than 0.002. Every change is applied the
+same way to baseline and full. Full story with numbers: `notebooks/01_eda_and_model_skeleton.ipynb`, Part 9.
+
+| # | Decision | Validate evidence (Full, 1st renewal; Version 1: C 0.5933, Brier 0.16432, predicted 23.2% vs observed 21.2%) | Code |
+|---|---|---|---|
+| M1 | **Drop `opening_year_c`** (the opening-year trend) | The trend was learned on 2010-13 openings and stretched forward; without it C 0.5934 (same), Brier 0.16402 (better), predicted 22.2% (closer to 21.2%) | `version_spec(2)` |
+| M2 | **Let every continuous fact bend**: add its z-score squared | C 0.6023 (+0.009), Brier 0.16359 (better); train AIC also better. Biggest bend: food businesses in the same building | `version_spec(2)`, `extra={"squares": ...}` |
+| M3 | F5 stays out of `full` (answers O5) | C 0.5885 (-0.005) | - |
+| M4 | No cap on food-court counts (answers O7) | Cap at 20: C +0.0006, no real change; log1p already tames the tail | - |
+| M5 | Keep renter share (answers O6) | Dropping it: C -0.0016, Brier worse; VIFs all < 3.2 | - |
+| M6 | No sit-down x competition interaction | C -0.0003 | - |
+| M7 | Gradient-boosted trees: benchmark only | Same facts: C 0.5912, no better than the GLM, so the model's shape is not the limit | `BoostedHazard` |
+
+**Version 2 (frozen 2026-12-05) = Version 1 + M1 + M2.** Validate: baseline C 0.5774, full C 0.6024; full vs
+Version 1 full: +0.009 C (bootstrap 95% CI -0.004 to +0.022), Brier -0.0010 (CI -0.0017 to -0.0002).
+
 ## 3. Open decisions for the team
 
 | # | Question | Current state | Recommendation |
@@ -55,9 +74,9 @@ Numbers are from the 2026-12-03 data snapshot.
 | O2 | **2014 openings in train.** 1,761 of the 1,771 eligible 2014 openings (every one from 2014-01-06 on) have no resolved licence-year under the 2016-01-01 censor | They contribute no rows | Say "train = openings of 2010-2013" in the report (grade-6 minor item 1) |
 | O3 | Manual audit of E2 (the gate: ~200 cases, Cohen's kappa) | Not done in this repo | Do it before reporting E2 as "business exit" |
 | O4 | Census rule: Census Day vs release date | Census Day | `CENSUS_ASOF` in `f9_f10_census.py` |
-| O5 | F5 in the model? | Toggle only | Decide from the ablation |
-| O6 | Collinearity: density vs renter share Spearman 0.69, income vs renter share -0.62 | All three in `census` | Check VIFs; consider dropping renter share |
-| O7 | F6 food courts: raw count has a long tail (max 69) | log1p in the model | Keep log1p, or cap |
+| O5 | F5 in the model? | Toggle only | **Answered (M3): stays out** |
+| O6 | Collinearity: density vs renter share Spearman 0.69, income vs renter share -0.62 | All three in `census` | **Answered (M5): VIFs < 3.2, keep all three** |
+| O7 | F6 food courts: raw count has a long tail (max 69) | log1p in the model | **Answered (M4): keep log1p, no cap** |
 
 ## 4. Known data issues
 

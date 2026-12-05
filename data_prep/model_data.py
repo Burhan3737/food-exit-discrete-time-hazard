@@ -45,11 +45,19 @@ _DTYPES = {"licence_no": str, "opening_date": str, "business_id": str, "split": 
 class DesignTransformer:
     """Raw feature columns -> design matrix. fit() on train rows only."""
 
-    def __init__(self, features: list[str], impute: str | None = None):
+    def __init__(self, features: list[str], impute: str | None = None, extra: dict | None = None):
+        """extra (optional model changes, all off by default):
+          caps:         {column: upper value}, applied to the raw value before log/scaling
+          squares:      [column, ...] adds (z-score)^2 so the effect can bend (continuous columns)
+          interactions: [(a, b), ...] adds the product of the two transformed columns"""
         if impute not in (None, "median"):
             raise ValueError("impute must be None or 'median'")
         self.features = list(features)
         self.impute = impute
+        self.extra = {"caps": {}, "squares": [], "interactions": [], **(extra or {})}
+        for c in list(self.extra["caps"]) + list(self.extra["squares"]) + [x for ab in self.extra["interactions"] for x in ab]:
+            if c not in self.features:
+                raise ValueError(f"extra term uses {c!r}, which is not in the feature set")
         self.k_levels: list[int] = []
         self.means: dict[str, float] = {}
         self.sds: dict[str, float] = {}
@@ -71,6 +79,8 @@ class DesignTransformer:
                 out[c] = v
                 continue
             v = pd.to_numeric(v).astype(float)
+            if c in self.extra["caps"]:
+                v = v.clip(upper=self.extra["caps"][c])
             if kind in ("log1p", "log"):
                 if (v < 0).any() or (kind == "log" and (v <= 0).any()):
                     raise ValueError(f"{c}: values out of range for {kind}")
@@ -117,6 +127,10 @@ class DesignTransformer:
                 X[c] = (t[c] - self.means[c]) / self.sds[c]
             else:
                 X[c] = t[c]
+        for c in self.extra["squares"]:
+            X[f"{c}^2"] = X[c] ** 2
+        for a, b in self.extra["interactions"]:
+            X[f"{a}*{b}"] = X[a] * X[b]
         return X
 
     def fit_transform(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -189,12 +203,13 @@ def opening_frame(definition: str = "e2", max_k: int | None = None, final_dir: P
 
 def load_model_data(definition: str = "e2", feature_set: str | list[str] = "full",
                     max_k: int | None = 4, sample: str | list[str] | None = "full",
-                    impute: str | None = None, final_dir: Path = FINAL) -> ModelData:
+                    impute: str | None = None, final_dir: Path = FINAL, extra: dict | None = None) -> ModelData:
     """definition: 'e2' (main), 'e1', 'e3'. feature_set: see feature_sets.resolve_feature_set.
     max_k: drop licence-years above max_k (administrative censoring at max_k). Default 4: train has
     a single person-year at k=5 (openings of 1-3 Jan 2010), which gives a degenerate k_5 dummy.
     sample: rows must be complete on these columns too (default: the FULL set), so every
-    feature set uses the same openings. impute='median' fills instead of dropping (train medians)."""
+    feature set uses the same openings. impute='median' fills instead of dropping (train medians).
+    extra: optional model changes (caps, squares, interactions); see DesignTransformer."""
     if definition not in ("e1", "e2", "e3"):
         raise ValueError("definition must be 'e1', 'e2' or 'e3'")
     feats = fs.resolve_feature_set(feature_set)
@@ -221,7 +236,7 @@ def load_model_data(definition: str = "e2", feature_set: str | list[str] = "full
                 definition, s, dropped[s]["rows"], dropped[s]["openings"], dropped[s]["events"])
     pp, ops = pp[ok_pp], ops[ok_op]
 
-    tr = DesignTransformer(feats, impute=impute).fit(pp[pp["split"] == "train"])
+    tr = DesignTransformer(feats, impute=impute, extra=extra).fit(pp[pp["split"] == "train"])
     parts = {}
     for s in EVAL_SPLITS:
         d = pp[pp["split"] == s].reset_index(drop=True)

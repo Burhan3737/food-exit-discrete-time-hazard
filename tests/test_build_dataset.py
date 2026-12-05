@@ -219,6 +219,23 @@ def test_transformer_requires_fit_and_rejects_unseen_k():
         t.transform(pd.DataFrame({"k": [3], "is_chain": [0]}))
 
 
+
+def test_transformer_extra_terms_are_fitted_on_train_only():
+    tr = pd.DataFrame({"k": [1, 1, 1, 1], "is_eating": [0, 1, 0, 1], "n_food_same_addr": [0, 1, 3, 50]})
+    t = DesignTransformer(["is_eating", "n_food_same_addr"],
+                          extra={"caps": {"n_food_same_addr": 3}, "squares": ["n_food_same_addr"],
+                                 "interactions": [("is_eating", "n_food_same_addr")]}).fit(tr)
+    X = t.transform(tr)
+    assert t.means["n_food_same_addr"] == pytest.approx(np.log1p([0, 1, 3, 3]).mean())   # cap before log
+    assert np.allclose(X["n_food_same_addr^2"], X["n_food_same_addr"] ** 2)
+    assert np.allclose(X["is_eating*n_food_same_addr"], X["is_eating"] * X["n_food_same_addr"])
+    new = t.transform(pd.DataFrame({"k": [1], "is_eating": [1], "n_food_same_addr": [999]}))
+    assert new["n_food_same_addr"].iloc[0] == pytest.approx(X["n_food_same_addr"].iloc[3])  # capped like train
+    assert list(DesignTransformer(["is_eating"]).fit(tr).transform(tr).columns) == ["k_1", "is_eating"]
+    with pytest.raises(ValueError, match="not in the feature set"):
+        DesignTransformer(["is_eating"], extra={"squares": ["pop_density"]})
+
+
 # ---- feature sets --------------------------------------------------------------------------
 def test_feature_sets():
     assert fs.resolve_feature_set("baseline") == fs.BASELINE

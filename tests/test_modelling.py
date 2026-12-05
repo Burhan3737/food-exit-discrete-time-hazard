@@ -44,3 +44,14 @@ def test_morans_i_detects_clustering():
         W[i, i + 1] = W[i + 1, i] = 1
     stat, p = hz.morans_i(np.array([5, 4, 3, -3, -4, -5]), W, n_perm=199)
     assert stat > 0.4 and p < 0.05
+
+
+def test_fast_cindex_matches_sksurv():
+    from sksurv.metrics import concordance_index_censored
+    rng = np.random.default_rng(610)
+    for n, k in [(50, 1), (400, 2), (1000, 4)]:
+        time = rng.integers(1, k + 1, n)
+        closed = rng.random(n) < 0.4
+        risk = np.round(rng.random(n), 2)                 # rounding creates tied risks on purpose
+        ref = concordance_index_censored(closed, time, risk)[0]
+        assert np.isclose(hz.cindex(closed, time, risk), ref, atol=1e-12)

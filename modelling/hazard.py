@@ -21,13 +21,31 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from sksurv.metrics import concordance_index_censored
 
 import feature_sets as fs
 from model_data import load_model_data
 
 SEED = 610
 LINKS = {"cloglog": sm.families.links.CLogLog, "logit": sm.families.links.Logit}
+
+
+# ---- 0. The two frozen versions -----------------------------------------------------------------------
+def version_spec(version: int, feature_set="full") -> tuple[list[str], dict | None]:
+    """(features, extra) for load_model_data. Version 1 = the design as proposed. Version 2 = the frozen
+    improved model (decisions M1-M2, chosen on validate only, 2026-12-05): no opening-year trend, and every
+    continuous fact may bend (its z-score squared is added). Applied the same way to baseline and full."""
+    feats = fs.resolve_feature_set(feature_set)
+    if version == 1:
+        return feats, None
+    if version == 2:
+        feats = [c for c in feats if c != "opening_year_c"]
+        return feats, {"squares": [c for c in feats if fs.TRANSFORMS[c]["scale"]]}
+    raise ValueError("version must be 1 or 2")
+
+
+def load_version(version: int, feature_set="full", definition: str = "e2"):
+    feats, extra = version_spec(version, feature_set)
+    return load_model_data(definition, feats, extra=extra)
 
 
 # ---- 1. Fit ---------------------------------------------------------------------------------------
@@ -50,6 +68,8 @@ def hazard_ratio_table(res) -> pd.DataFrame:
                         "ci_high": np.exp(ci[1]), "p_value": res.pvalues})
     out = out[~out.index.str.startswith(fs.K_PREFIX)]
     unit = {c: ("per 1 SD" if fs.TRANSFORMS.get(c, {}).get("scale") else "yes vs no") for c in out.index}
+    unit.update({c: "bend (per SD squared)" for c in out.index if c.endswith("^2")})
+    unit.update({c: "together (product)" for c in out.index if "*" in c})
     unit["opening_year_c"] = "per year"
     for s in ("Spring", "Summer", "Fall"):
         unit[f"opening_season_{s}"] = "vs Winter"
@@ -87,10 +107,27 @@ def eval_frame(md, res, split: str, h: int) -> pd.DataFrame:
     return f
 
 
+def cindex(closed, time, risk, tied_tol: float = 1e-8) -> float:
+    """Harrell's C-index, the same pairs and tie rules as sksurv.metrics.concordance_index_censored,
+    vectorised per event time (the bootstrap calls it thousands of times). A pair (i, j) counts when
+    i closed at time t and j was still open after t (or censored at t); concordant if risk_i > risk_j,
+    half a point if the risks tie."""
+    closed, time, risk = np.asarray(closed, bool), np.asarray(time), np.asarray(risk, float)
+    conc = ties = pairs = 0.0
+    for t in np.unique(time[closed]):
+        ev = risk[closed & (time == t)]
+        rs = np.sort(risk[(time > t) | ((time == t) & ~closed)])
+        lo = np.searchsorted(rs, ev - tied_tol, "left")
+        hi = np.searchsorted(rs, ev + tied_tol, "right")
+        conc += lo.sum(); ties += (hi - lo).sum(); pairs += len(rs) * len(ev)
+    if pairs == 0:
+        raise ValueError("no comparable pairs")
+    return float((conc + 0.5 * ties) / pairs)
+
+
 def score(f: pd.DataFrame) -> dict:
     """C-index (ranking), Brier score (accuracy) and the observed vs mean predicted exit rate."""
-    c = concordance_index_censored(f["closed"].astype(bool).to_numpy(), f["time_h"].to_numpy(),
-                                   f["risk"].to_numpy())[0]
+    c = cindex(f["closed"].to_numpy(), f["time_h"].to_numpy(), f["risk"].to_numpy())
     return {"n": len(f), "cindex": float(c), "brier": float(((f["risk"] - f["closed"]) ** 2).mean()),
             "observed_rate": float(f["closed"].mean()), "predicted_rate": float(f["risk"].mean())}
 
@@ -147,6 +184,30 @@ def run_feature_sets(sets: dict, definition: str = "e2", split: str = "validate"
             rows.append({"model": name, "h": h, "n_features": len(m.features), **s.to_dict(),
                          "aic": r.aic})
     return pd.DataFrame(rows)
+
+
+# ---- 6b. Benchmark: a flexible model on the same rows ------------------------------------------------
+class BoostedHazard:
+    """Gradient-boosted trees on the same person-period rows and design matrix, predicting the yearly
+    exit chance. A benchmark only: if this flexible model cannot rank businesses much better than the
+    GLM, the limit is in the information we have, not in the shape of the model. Its settings are
+    fixed up front (not tuned on validate); early stopping uses a slice of TRAIN only."""
+
+    def __init__(self, seed: int = SEED, **kw):
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        params = dict(learning_rate=0.05, max_iter=500, max_leaf_nodes=15, min_samples_leaf=100,
+                      l2_regularization=1.0, early_stopping=True, validation_fraction=0.2,
+                      n_iter_no_change=30, random_state=seed)
+        self.model = HistGradientBoostingClassifier(**{**params, **kw})
+        self.converged = True
+
+    def fit(self, md):
+        self.columns = list(md.train.X.columns)
+        self.model.fit(md.train.X.to_numpy(), md.train.y.to_numpy())
+        return self
+
+    def predict(self, X):
+        return self.model.predict_proba(X[self.columns].to_numpy())[:, 1]
 
 
 # ---- 7. Failure analysis --------------------------------------------------------------------------
