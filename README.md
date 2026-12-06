@@ -167,7 +167,7 @@ food-exit-discrete-time-hazard/
 ├── notebooks/
 │   └── 01_eda_and_model_skeleton.ipynb   the whole analysis: exploration + modelling journey (Steps 1-10)
 ├── presentation/
-│   └── cp610_food_exit_presentation.pptx (+ .pdf)   17-slide class presentation with speaker notes
+│   └── cp610_food_exit_presentation.pptx (+ .pdf)   22-slide class presentation (5 sections, speaker notes)
 ├── results/
 │   ├── tables/               every results table from the notebook (CSV, committed)
 │   └── figures/              every results chart from the notebook (PNG, committed)
