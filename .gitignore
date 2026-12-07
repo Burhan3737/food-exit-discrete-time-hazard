@@ -21,3 +21,6 @@ __MACOSX/
 Thumbs.db
 .vscode/
 .idea/
+
+# Personal speaker notes for the presentation, never committed
+presentation/notes/
