@@ -1,0 +1,537 @@
+\documentclass[conference]{IEEEtran}
+% Template version as of 6/27/2024 (IEEE-conference-template-062824)
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage{mathptmx}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[
+    Extension=.otf,
+    UprightFont=*-regular,
+    BoldFont=*-bold,
+    ItalicFont=*-italic,
+    BoldItalicFont=*-bolditalic
+  ]
+\fi
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!55!black]{hyperref}
+\usepackage{balance}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Does Location Shape Restaurant Survival in Toronto? A Discrete-Time Spatial Survival Analysis of Municipal Food-Business Licences}
+
+\author{\IEEEauthorblockN{Muhammad Abdullah}
+\IEEEauthorblockA{\textit{Master of Applied Computing} \\
+\textit{Wilfrid Laurier University}\\
+Waterloo, ON, Canada}
+\and
+\IEEEauthorblockN{Sakina Salim Sayed}
+\IEEEauthorblockA{\textit{Master of Applied Computing} \\
+\textit{Wilfrid Laurier University}\\
+Waterloo, ON, Canada}
+\and
+\IEEEauthorblockN{Muhammad Burhan Tahir}
+\IEEEauthorblockA{\textit{Master of Applied Computing} \\
+\textit{Wilfrid Laurier University}\\
+Waterloo, ON, Canada}
+}
+
+\maketitle
+
+\begin{abstract}
+About 1,700 to 2,000 new food businesses open in Toronto each year, and more than one in five closes before its first licence renewal. We test whether location features known before opening improve exit prediction beyond business details alone. Using 63,515 City of Toronto food licences joined with address points, 140-neighbourhood census profiles, and dated rapid-transit openings (2010 to 2023), we build 17,920 pre-COVID and 3,947 post-COVID business records with strict as-of rules that prevent look-ahead leakage. Because licence cancellations bunch at annual renewal dates, we fit a discrete-time complementary log-log (cloglog) hazard model with neighbourhood-clustered standard errors twice on the same openings: a business-only baseline and a full model adding ten location features. On the held-out 2016 to 2017 test set (3,481 businesses), adding location raises first-renewal Harrell's C-index from 0.580 to 0.604 (gain +0.024, 95 percent paired-bootstrap CI +0.005 to +0.045) and lowers the Brier score from 0.1580 to 0.1565, confirming H1. Same-category competition drives most of the gain (+0.020 alone) and reverses with distance: density within 0 to 100 m raises yearly exit risk by 9.1 percent per standard deviation (hazard ratio 1.091, p = 0.002), while density at 250 to 500 m lowers it (hazard ratio 0.921, p = 0.051). Location helps in inner suburbs (+0.040 C-index) and take-out or retail outlets (+0.047) but adds nothing downtown (-0.001). Neighbourhood errors do not cluster in space (Moran's I = -0.016, p = 0.47). On 2022 to 2023 post-COVID openings, the frozen model degrades (C-index 0.555; first-year exit drops from 22.2 percent to 17.4 percent), showing regime drift and an approximate 0.60 predictability ceiling set by missing private financials.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Urban computing, discrete-time survival analysis, complementary log-log hazard, restaurant survival, spatial agglomeration, municipal open data, concept drift.
+\end{IEEEkeywords}
+
+\section{Introduction and Research Questions}
+
+Food businesses keep urban commercial strips active and provide local jobs \cite{zheng2014urban}. Toronto issues roughly 1,700--2,000 new fixed-location food-business spells each year, yet turnover is high: in our 2010--2013 training data, 22.2\% exit by their first annual renewal, and only 48\% stay open through year four. Each closure leaves an empty storefront and weakens the commercial corridors the City supports through transit and Business Improvement Areas (BIAs).
+
+We ask which Toronto locations carry higher exit risk for a new food business, and why. Prior work links location to store demand and restaurant survival \cite{karamshuk2013geospotting,lian2017restaurant}, but disagrees on nearby competitors: peers aligned with \emph{lower} failure in New York \cite{wang2015brink} and \emph{higher} closure risk in Seoul \cite{cho2023survival}. Municipal licence files also carry three traps: a cancelled licence often means an ownership change rather than a closure, cancellations pile up at annual renewals, and static GIS layers leak future information into past openings.
+
+No open-data, licence-based survival study exists for Toronto food businesses that fixes all three issues. We answer one primary question and three supporting questions:
+\begin{itemize}
+  \item \textbf{Primary RQ:} After accounting for business facts known at opening, do historically valid location features improve prediction of when a Toronto food business exits, and how do results differ between the downtown core (former City of Toronto) and the five inner suburbs?
+  \item \textbf{SQ1 (Competition Scale):} Does nearby same-category density reverse from harmful to helpful as distance grows?
+  \item \textbf{SQ2 (Error Structure):} Where does the model mispredict exits, and do neighbourhood errors cluster in space?
+  \item \textbf{SQ3 (Post-COVID Transfer):} Do pre-COVID location effects (2010--2013) still hold on 2022--2023 openings?
+\end{itemize}
+
+We fixed two confirmatory hypotheses before scoring the test set:
+\begin{itemize}
+  \item \textbf{H1 (Location Gain):} Adding location features to the same hazard model raises Harrell's C-index by at least $+0.01$ on held-out pre-COVID test openings, with a 95\% paired-bootstrap CI above zero.
+  \item \textbf{H2 (Distance Reversal):} In one joint model, same-category density raises exit hazard at 0--100\,m ($\text{HR} \ge 1.05$ per 1\,SD) and lowers it at 100--250\,m ($\text{HR} \le 0.95$ per 1\,SD).
+\end{itemize}
+
+This study focuses on clean exit reconstruction, strict time splits, controlled ablations, a nonlinear machine learning benchmark, and urban interpretation. All scripts, 86 automated tests, and the full notebook are reproducible from City of Toronto open data \cite{toronto2026opendata}.
+
+\section{Related Work and Background}
+
+\subsection{Urban Computing and Retail Placement}
+Urban computing combines city registries, transit feeds, census data, and mobility traces to study urban economies \cite{zheng2014urban}. Karamshuk et al.~\cite{karamshuk2013geospotting} showed that geographic density plus mobility features predict New York retail popularity better than either alone. Popularity at one point in time, however, is not multi-year survival, where rent and local saturation compound over time.
+
+\subsection{Restaurant Survival and Local Competition}
+Parsa et al.~\cite{parsa2005why} refuted the ``90\% first-year failure'' myth, finding 26\% first-year failure for independent restaurants in Ohio (though counting ownership transfers as failures). Later studies added spatial signals with conflicting competitor results: Wang et al.~\cite{wang2015brink} found more nearby competitors linked to \emph{lower} failure in New York using Foursquare check-ins, while Cho et al.~\cite{cho2023survival} found \emph{competing} clustering raised closure hazard in Seoul using Cox models (with non-competing diversity lowering it). Leonardi and Moretti~\cite{leonardi2023agglomeration} found strong demand-pooling spillovers among Milan restaurants at district scale.
+
+Lian et al.~\cite{lian2017restaurant} combined geography, mobility, ratings, and review text, finding review text strongest. However, reviews and check-ins appear only \emph{after} opening and favour businesses that survive long enough to gather them. We restrict every feature to public data dated strictly \emph{before} opening day, and split competition into 0--100\,m, 100--250\,m, and 250--500\,m rings to test whether spatial scale (MAUP \cite{openshaw1984maup}) reconciles New York and Seoul.
+
+\subsection{Discrete-Time Survival and Leakage-Free Validation}
+Cox regression \cite{cox1972regression} and Random Survival Forests \cite{ishwaran2008random} model right-censored survival data, scored by Harrell's C-index \cite{harrell1996multivariable} and Brier score \cite{graf1999assessment}. When events are logged in yearly batches, a discrete-time complementary log-log (cloglog) hazard model is the exact grouped-time form of continuous proportional hazards \cite{prentice1978regression,singer1993discrete}. Because random cross-validation leaks shared local shocks in spatial-temporal data \cite{roberts2017cross}, we use chronological cohort splits, neighbourhood-clustered standard errors, and Moran's $I$ residual checks \cite{moran1950notes}.
+
+\section{Dataset and Urban Data Exploration}
+
+\subsection{Data Sources}
+Every input comes from official City of Toronto open data under the Open Government Licence -- Toronto, frozen on December 3, 2026 \cite{toronto2026opendata} (Table~\ref{tab:sources}). We pulled all municipal registries programmatically through the official Open Data CKAN API (no third-party or Kaggle mirrors), recording each file's URL, timestamp, and SHA-256 hash in a frozen manifest. Because the live TTC feed omits closed stations, we paired it with an archived 2017-07-26 TTC GTFS snapshot (preserving Line 3 Scarborough RT) and official TTC Operating Statistics opening and closing dates; full source links and the 12-step preparation pipeline are documented in the executed notebook. From 160,348 raw licences, we keep fixed-location food categories (\texttt{EATING OR DRINKING}, \texttt{EXPANDED EATING/DRINKING}, and \texttt{TAKE-OUT OR RETAIL FOOD}), dropping 4,410 mobile/sidewalk permits and 18 invalid rows (cancel before issue, future dates, or outside Toronto), leaving 63,515 food licences.
+
+\begin{table}[t]
+  \caption{City of Toronto Open Datasets Used in the Pipeline}
+  \label{tab:sources}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}p{2.15cm}p{2.05cm}p{3.95cm}@{}}
+    \toprule
+    Dataset & Coverage & Role in Pipeline \\
+    \midrule
+    Business Licences \& Permits & 160,348 rows (63,515 food); 1948--2026 & Openings, E1--E3 exits, category, chain, operator history, F4/F6 rings \\
+    Address Points (TOAR) & 525,364 points & Exact/fallback geocoding, root building key, former municipality \\
+    Neighbourhoods \& Profiles & 140 polygons; 2006, 2011, 2016 censuses & Population density, interpolated income rank, renter share \\
+    TTC GTFS (2017 archive + current) & 76 rapid-transit stations (dated) & Distance to nearest \emph{open} subway/RT station on opening day \\
+    DineSafe (2001--2026) & 339,004 unique inspections & Geocoding fallback (444 rows); F8 survivor-bias audit only \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Geocoding and Building Keys}
+Licences have no coordinates, so we match them to Toronto Address Points in metric coordinates (EPSG:2952) in five steps: exact cleaned address (59,316; 100.0\% ward match), ward tie-break (201), house-number cleanup (1,175), nearest same-parity house number within $\pm 20$ in the same ward (2,112), and DineSafe coordinates (444). In total, 93.7\% match exactly and 99.6\% (63,248/63,515) get coordinates; 267 unmatched rows are dropped from modelling.
+
+We group licences by Address Point \emph{root} (\texttt{ADDRESS\_POINT\_ID\_LINK}) so a mall with multiple street numbers forms one \texttt{building\_key}. This stops food-court neighbours from being counted twice in 0--100\,m street rings.
+
+\subsection{Defining Exit: Why a Cancelled Licence Is Not a Closure}
+Across all 48,740 cancelled food licences, \textbf{68.1\%} are followed by another food licence in the same building within $-30$ to $+180$ days, and \textbf{24.2\%} have the exact same cleaned operating or owner (client) name. Treating every cancellation as failure mislabels routine corporate renewals and transfers.
+
+We therefore link any cancelled licence to a same-building successor issued within $[-30, +180]$ days with the same cleaned operating or client name (union-find), producing 51,729 businesses across all years (17.3\% multi-licence). We test one primary exit rule and two checks:
+\begin{itemize}
+  \item \textbf{E2 (Primary -- Business Exit):} Cancelled with no same-name or same-client food licence at that building within $[-30, +180]$ days.
+  \item \textbf{E1 (Check -- Licence Cancel):} First licence cancelled, ignoring continuations.
+  \item \textbf{E3 (Check -- Site Vacancy):} E2 exit with \emph{no} food licence of any name at that building within 180 days (replaced E2 exits are censored at that year).
+\end{itemize}
+For 2010--2019 openings (17,920 businesses), raw exit shares are 77.4\% (E1), 76.1\% (E2), and 31.5\% (E3): storefronts outlast individual operators.
+
+\subsection{Annual Renewal Lumping}
+Cancellations spike at 15--18 months after issue and every 12 months after because the City logs lapses at missed annual renewals. Rather than treating cancellation dates as exact daily failure times, we map each exit to its missed licence-year:
+\begin{equation}
+  k_{\text{exit}} = \max\!\left(1,\; \left\lceil \frac{t_{\text{cancel}} - t_{\text{open}} - 6\text{ months}}{1\text{ year}} \right\rceil\right).
+  \label{eq:exit_year}
+\end{equation}
+Here $k = 1$ means exiting by the first renewal (recorded within 18 months).
+
+\subsection{Urban Contrasts and DineSafe Survivor Bias}
+Our dataset holds 17,920 pre-COVID openings (2010--2019: 57.3\% sit-down, 42.7\% take-out/retail) and 3,947 post-COVID openings (2022--2023). Overall, 52.1\% are in the downtown core (former City of Toronto, 11,350) and 47.9\% in the five inner suburbs (Scarborough 3,752; North York 3,492; Etobicoke 1,876; York 791; East York 535):
+\begin{itemize}
+  \item \textbf{Competition:} Core openings average 7.68 same-type peers within 0--100\,m (244.6/km$^2$) and 54.46 within 250--500\,m, versus 1.81 (57.8/km$^2$) and 7.11 in the suburbs.
+  \item \textbf{Transit:} Median distance to the nearest open subway/RT station is 577\,m downtown versus 1,445\,m in North York, 2,635\,m in Scarborough, and 4,493\,m in Etobicoke.
+  \item \textbf{Shared buildings:} 53.2\% share a building with at least one open food business (median 1, p90 14, max 69 in major food courts).
+\end{itemize}
+
+Checking DineSafe inspection records exposed strong \emph{survivor bias}: only 14.3\% of licences cancelled within two years had a name-level DineSafe match, compared with 61.8\% of active licences. Because DineSafe leaks survival, we exclude it from the main model (sensitivity audit only).
+
+\section{Methodology}
+
+\subsection{As-Of Feature Engineering}
+Every feature uses only data dated strictly before opening day $d$. A neighbour counts as open on day $d$ only if $\text{Issued} < d$ and ($\text{Cancel Date}$ is blank or $> d$). Table~\ref{tab:features} lists the 6 business features (baseline) and 10 location features (added in full).
+
+\begin{table}[t]
+  \caption{Features Computed Strictly Before Opening Date $d$}
+  \label{tab:features}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}p{1.55cm}p{3.55cm}p{1.45cm}p{1.4cm}@{}}
+    \toprule
+    Group & Feature(s) & Transform & Role \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Baseline: Business Attributes (6 features)}} \\
+    Category (F1) & Sit-down vs.\ take-out (\texttt{is\_eating}) & binary & Baseline \\
+    Operator (F2) & Chain flag ($\ge 5$ prior bldgs, \texttt{is\_chain}) & binary & Baseline \\
+    Operator (F2) & Operator prior licences & $\log(1+x)$, $z$ & Baseline \\
+    Operator (F2) & Operator prior cancellation & binary & Baseline \\
+    Timing (F3) & Opening season (ref.\ Winter) & one-hot & Baseline \\
+    Timing (F3) & Opening year ($\text{yr}-2010$) & raw & V1 only (M1) \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Added in Full: Urban Location Features (10 features, 5 groups)}} \\
+    Competition (F4) & Same-cat.\ density: 0--100, 100--250, 250--500\,m (/km$^2$) & $\log(1+x)$, $z$ & Full \\
+    Same bldg.\ (F6) & Same-building food count; shared flag & $\log(1+x)$, $z$; bin & Full \\
+    Region (F7) & Downtown core (\texttt{is\_core}) & binary & Full \\
+    Census (F9--10) & Pop.\ density, income rank, renter share & $\log(1+x)$ (dens.), $z$ & Full \\
+    Transit (F11) & Distance to nearest open station & $\log(1+x)$, $z$ & Full \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: $z$-scores are fitted on train rows only. F5 (other-category 0--250\,m) was tested on validate and dropped (M3); F8 (DineSafe) is audit-only. Owner names are used for internal matching only and never exported.}
+\end{table}
+
+Three checks keep historical context accurate: (1) F4 counts distinct \emph{businesses} outside the focal building and divides by ring area (0.031, 0.165, 0.589\,km$^2$); (2) F9--F10 pull the last Census Day before $d$ (2006-05-16, 2011-05-10, 2016-05-10) using 2016 land areas and bracket-interpolated income ranks (Spearman $r = 0.997$ vs.\ NHS medians); and (3) F11 merges the 2017-07-26 archived GTFS (keeping Line 3 SRT) with current GTFS and official TTC station dates, so openings near York University drop from 4,098\,m median station distance before December 17, 2017 to 437\,m after. All 86 pytest checks verify the as-of rule across scripts.
+
+\subsection{Discrete-Time Complementary Log-Log Hazard Model}
+Each business $i$ expands into one row per observed licence-year $k = 1, \dots, \min(k_{\text{exit},i}, k_{\text{obs},i}, 4)$, with $y_{ik} \in \{0, 1\}$ marking exit in year $k$ \cite{singer1993discrete}. We model the yearly hazard $h_{ik} = P(Y_{ik} = 1 \mid Y_{i,1} = \dots = Y_{i,k-1} = 0, \mathbf{x}_i)$ using a binomial GLM with a cloglog link \cite{prentice1978regression}:
+\begin{equation}
+  \log\!\left(-\log(1 - h_{ik})\right) = \alpha_k + \mathbf{x}_i^\top \boldsymbol{\beta},
+  \label{eq:cloglog}
+\end{equation}
+where $\alpha_k$ ($k \in \{1,2,3,4\}$) gives a separate baseline hazard per licence-year (no intercept) and $\exp(\beta_j)$ is the hazard ratio (HR) per unit of $x_j$ (per 1\,SD for scaled features). Cumulative exit probability by renewal $h$ is
+\begin{equation}
+  \hat{F}_i(h) = 1 - \prod_{k=1}^{h} \left(1 - \hat{h}_{ik}\right).
+  \label{eq:cumexit}
+\end{equation}
+Standard errors are clustered by Toronto's 140 neighbourhoods (\texttt{nbhd140\_id}). We fit the exact same model twice on identical matched openings: \textbf{Baseline} ($\mathbf{x}_i^{\text{base}}$) and \textbf{Full} ($\mathbf{x}_i^{\text{base}} \cup \mathbf{x}_i^{\text{loc}}$).
+
+\section{Experimental Design}
+
+\subsection{Chronological Splits and Censoring}
+Random splitting would put neighbouring businesses from the same street and year in both train and test, leaking shared shocks \cite{roberts2017cross}. We split strictly by opening year with per-split label censors (Table~\ref{tab:splits}):
+\begin{itemize}
+  \item \textbf{Train (2010--2014, censor 2016-01-01):} Because E2 needs 180 days of look-ahead, year $k$ counts only if $\text{open} + k\text{ yr} + 6\text{ mo} + 180\text{ d} \le \text{censor}$. Thus 1,761 of 1,771 eligible 2014 openings have zero resolved years; training learns from 2010--2013 cohorts (7,469 businesses, 15,501 person-years, 2,877 exits).
+  \item \textbf{Validate (2015, censor 2017-12-31):} 1,763 businesses, 1,766 person-years, 375 exits (resolves $k=1$). Used only for model selection.
+  \item \textbf{Test (2016--2017, censor 2019-12-31):} 3,481 businesses, 4,815 person-years, 869 exits ($k=1$ for all 3,481; $k=2$ for 1,668 from 2016), all pre-COVID. Scored \emph{once} after freezing.
+  \item \textbf{Unused (2018--2019):} 3,391 openings dropped because renewals hit 2020--2021 COVID lockdowns.
+  \item \textbf{Production (2022--2023, censor = snapshot):} 3,941 businesses, 8,323 person-years, 1,384 exits. Never trained or tuned on; tests post-COVID transfer (SQ3).
+\end{itemize}
+All $\log(1+x)$ and $z$-score scalers are fitted on train rows only.
+
+\begin{table}[t]
+  \caption{Chronological Splits and E2 Person-Period Counts (Snapshot Dec 3, 2026)}
+  \label{tab:splits}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{@{}lrrrrl@{}}
+    \toprule
+    Split (Years) & Opens & Bus. & P-Yrs & Exits & Censor \\
+    \midrule
+    Train (2010--14)$^\dagger$ & 9,272 & 7,469 & 15,501 & 2,877 & 2016-01-01 \\
+    Validate (2015) & 1,766 & 1,763 & 1,766 & 375 & 2017-12-31 \\
+    Test (2016--17) & 3,491 & 3,481 & 4,815 & 869 & 2019-12-31 \\
+    Unused (2018--19) & 3,391 & 0 & 0 & 0 & COVID \\
+    Prod.\ (2022--23) & 3,947 & 3,941 & 8,323 & 1,384 & Snapshot \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: $^\dagger$1,761 eligible 2014 openings have zero resolved licence-years under the 2016-01-01 censor + 180-day E2 look-ahead; train learns from 2010--2013 cohorts.}
+\end{table}
+
+\subsection{Metrics and Bootstrap Inference}
+Because 80.3\% of test businesses survive year one, plain accuracy misleads (always predicting ``survive'' gives 80.3\%). At each horizon $h \in \{1, 2\}$, we score businesses watchable through $h$ ($k_{\text{obs}} \ge h$) with: (1) \textbf{Harrell's C-index} \cite{harrell1996multivariable} (ranking; 0.50 = random, 1.00 = perfect), (2) \textbf{Brier score} \cite{graf1999assessment} (probability accuracy; lower is better), and (3) \textbf{decile calibration}. We use \textbf{1,000 paired bootstrap resamples} over businesses (seed 610) for 95\% CIs on $\Delta C = C_{\text{full}} - C_{\text{base}}$ and $\Delta\text{Brier}$.
+
+\subsection{Validation-Only Refinement (Version 1 $\to$ Version 2)}
+On 2015 validation data, Version 1 Full scored $C = 0.5933$, Brier $= 0.16432$, and over-predicted exits (23.2\% vs.\ 21.2\% real). We tested eight changes one at a time against a pre-fixed keep rule (Table~\ref{tab:val_changes}).
+
+\begin{table}[t]
+  \caption{Validation-Only Refinement (2015 Cohort, $n = 1{,}763$, Full Model, First Renewal)}
+  \label{tab:val_changes}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lp{2.85cm}rrrl@{}}
+    \toprule
+    ID & Candidate Change & C-idx & $\Delta C$ & $\Delta$Brier & Verdict \\
+    \midrule
+    V1 & Version 1 (proposed) & 0.5933 & --- & --- & Anchor \\
+    M1 & Drop opening-year trend & 0.5934 & $+0.0001$ & $-0.00029$ & \textbf{Keep} \\
+    M2 & Add $z^2$ (quadratic bends) & \textbf{0.6023} & $+0.0090$ & $-0.00072$ & \textbf{Keep} \\
+    M3 & Add F5 (other food 250\,m) & 0.5885 & $-0.0048$ & $+0.00009$ & Drop \\
+    M4 & Cap food-court count at 20 & 0.5939 & $+0.0005$ & $-0.00004$ & Drop \\
+    M5 & Drop renter share (VIF$<3.2$) & 0.5917 & $-0.0017$ & $+0.00013$ & Drop \\
+    M6 & Competition $\times$ sit-down & 0.5930 & $-0.0003$ & $-0.00012$ & Drop \\
+    M7 & Gradient-boosted trees & 0.5912 & $-0.0021$ & $+0.00013$ & Drop \\
+    C8 & Add DineSafe F8 (audit) & 0.6170 & $+0.0237$ & $-0.00140$ & Biased \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: Version 2 = V1 + M1 + M2 (frozen before test): validate $C = 0.6024$, Brier $= 0.1634$, predicted 22.2\% vs.\ observed 21.2\%.}
+\end{table}
+
+Two changes passed: \textbf{M1} dropped \texttt{opening\_year\_c}, whose noisy upward training slope ($\text{HR} = 1.014$/yr, $p = 0.38$) pushed predictions too high (dropping it moved predicted exit from 23.2\% to 22.2\%); \textbf{M2} added $z^2$ terms to all nine continuous features ($+0.0090$ C-index, $-0.00072$ Brier). A nonlinear machine learning model---gradient-boosted trees (\textbf{M7})---scored slightly lower ($0.5912$), showing model shape is not the limit. Adding DineSafe (\textbf{C8}) jumped C-index by $+0.0237$, confirming how survivor bias fakes accuracy. We froze \textbf{Version 2} (V1 + M1 + M2) and ran both versions once on test.
+
+\section{Results}
+
+\subsection{Held-Out Test Performance (H1)}
+Table~\ref{tab:test_main} shows the once-only 2016--2017 test results. At the first renewal ($n = 3{,}481$, 19.7\% closed), \textbf{Version 1 meets H1}: location raises C-index from 0.5801 to \textbf{0.6044} ($\Delta C = +0.0243$, 95\% CI $[+0.0050, +0.0450]$; Full wins in 98.9\% of 1,000 resamples) and improves Brier from 0.1580 to 0.1565 ($\Delta = -0.0016$, CI $[-0.0024, -0.0008]$; 100\% of resamples).
+
+\begin{table}[t]
+  \caption{Held-Out Test Results (2016--2017 Openings, Scored Once)}
+  \label{tab:test_main}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Model & C-idx & Brier & Pred\% & $\Delta C$ (95\% CI) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{First Renewal ($h=1$, $n = 3{,}481$, observed exit $= 19.7\%$)}} \\
+    Year-only & 0.500 & 0.1588 & 22.2 & --- \\
+    V1 Baseline & 0.580 & 0.1580 & 23.6 & --- \\
+    V1 Full & \textbf{0.604} & 0.1565 & 23.3 & $+0.024^*$ ($+0.005, +0.045$) \\
+    V2 Baseline & 0.581 & 0.1570 & 22.2 & --- \\
+    V2 Full & 0.598 & \textbf{0.1556} & \textbf{21.9} & $+0.017$ ($-0.003, +0.039$) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Second Renewal ($h=2$, 2016 cohort, $n = 1{,}668$, observed $= 31.1\%$)}} \\
+    Year-only & 0.500 & 0.2154 & 34.5 & --- \\
+    V1 Baseline & 0.589 & 0.2127 & 35.8 & --- \\
+    V1 Full & \textbf{0.598} & 0.2108 & 35.4 & $+0.010$ ($-0.014, +0.034$) \\
+    V2 Baseline & 0.589 & 0.2109 & 33.9 & --- \\
+    V2 Full & 0.597 & \textbf{0.2091} & \textbf{33.6} & $+0.008$ ($-0.015, +0.033$) \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: $^*$95\% paired-bootstrap CI (1,000 resamples) excludes zero; H1 met for V1 at $h=1$. V2 has the best Brier score and calibration at both horizons.}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step6_luck_check_test.png}
+  \caption{Paired-bootstrap 95\% CIs for location C-index gain ($\Delta C = C_{\text{full}} - C_{\text{base}}$) on the 2016--2017 test set. Version 1 at renewal 1 ($n = 3{,}481$) clears both zero and the $+0.01$ H1 bar; renewal 2 ($n = 1{,}668$) has wider intervals.}
+  \label{fig:bootstrap}
+\end{figure}
+
+In Version 2, dropping the year trend (M1) carried over cleanly: V2 got the best test Brier score (\textbf{0.1556} at $h=1$, \textbf{0.2091} at $h=2$) and closest calibration (21.9\% vs.\ 19.7\% real; 8/10 deciles within chance, Fig.~\ref{fig:calibration}). The quadratic ranking gain (M2), however, did not repeat on test ($C = 0.5983$, $\Delta C = +0.0171$, CI $[-0.0029, +0.0386]$, 95.5\% positive). At renewal 2 ($n = 1{,}668$), location adds $\approx +0.008$ to $+0.010$ C-index and $-0.0019$ Brier (significant for V1), but C-index intervals cross zero due to the smaller sample (Fig.~\ref{fig:bootstrap}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step5_calibration_test.png}
+  \caption{Decile calibration on the 2016--2017 test set (first renewal). Dropping the year trend in Version 2 moves predictions closer to the diagonal (21.9\% vs.\ 19.7\% observed; Brier 0.1556 vs.\ 0.1565).}
+  \label{fig:calibration}
+\end{figure}
+
+\subsection{Hazard Ratios and Competition Rings (H2)}
+Fig.~\ref{fig:hr} shows Version 1 Full hazard ratios from the 2010--2013 training set. Business facts have the largest single effects: chains face nearly half the yearly exit risk ($\text{HR} = 0.527$, CI $[0.452, 0.613]$, $p < 0.001$), each SD of prior operator licences cuts risk by 23.1\% ($\text{HR} = 0.769$, $p < 0.001$), and a prior operator cancellation raises risk by 31.5\% ($\text{HR} = 1.315$, $p = 0.0006$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step1_hazard_ratios_v1.png}
+  \caption{Annual exit hazard ratios (log scale, 95\% neighbourhood-clustered CIs) for Version 1 Full trained on 2010--2013 cohorts (15,501 person-years). Values below 1.0 mean lower exit risk.}
+  \label{fig:hr}
+\end{figure}
+
+\textbf{H2 is half-met} (Table~\ref{tab:h2_rings}). Immediate 0--100\,m same-category density raises exit hazard by 9.1\% per SD ($\text{HR} = 1.091$, CI $[1.033, 1.154]$, $p = 0.002$), clearing the $\ge 1.05$ bar. The 100--250\,m ring is flat ($\text{HR} = 1.007$, $p = 0.840$), missing $\le 0.95$. The protective effect shows up farther out at 250--500\,m ($\text{HR} = 0.921$, CI $[0.849, 1.000]$, $p = 0.051$).
+
+\begin{table}[t]
+  \caption{Hypothesis H2 Test: Same-Category Competition Rings (Version 1 Full, Train)}
+  \label{tab:h2_rings}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrl@{}}
+    \toprule
+    Ring & HR/SD & 95\% CI & $p$ & H2 Verdict \\
+    \midrule
+    0--100\,m & \textbf{1.091} & $[1.033, 1.154]$ & 0.002 & Confirmed ($\ge 1.05$) \\
+    100--250\,m & 1.007 & $[0.939, 1.081]$ & 0.840 & Not met ($\le 0.95$) \\
+    250--500\,m & 0.921 & $[0.849, 1.000]$ & 0.051 & Protective (outer) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Other significant location HRs: sharing a building with existing food places raises risk ($\text{shared\_addr}$ $\text{HR} = 1.298$, $p = 0.0004$), while more food places inside that same building lowers it ($\text{HR} = 0.887$, $p = 0.008$)---small plazas are riskier, big food courts offset it. Higher neighbourhood income ($\text{HR} = 0.902$, $p = 0.010$) and renter share ($\text{HR} = 0.910$, $p = 0.023$) lower risk. Core flag, population density, and station distance sit near $\text{HR} = 1.0$ once competition and census are in the model.
+
+\subsection{Ablations, Robustness, and Subgroups}
+On the 2016--2017 test set (Fig.~\ref{fig:ablation}, Table~\ref{tab:ablation}), \textbf{competition alone} gives $+0.0202$ of the $+0.0243$ total gain in V1 ($+0.0198$ in V2), and dropping it hurts most ($-0.0110$ in V1, $-0.0095$ in V2). Transit ($+0.0098$), census ($+0.0092$), and region ($+0.0056$) help alone but overlap: dropping transit or region from Full costs $\approx 0$. Same-building counts add no ranking lift ($-0.0004$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step7a_ablation_test.png}
+  \caption{Add-one-group ablation on the 2016--2017 test set (first renewal). Same-category competition rings drive over 80\% of the location gain in both versions.}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Ablation, Robustness, and Subgroup Results on 2016--2017 Test Set (Version 1, First Renewal)}
+  \label{tab:ablation}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Experiment / Slice & Base & Full & $\Delta C$ (95\% CI / LOO) \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Location-Group Ablations (Add-One / Leave-One-Out vs.\ Full)}} \\
+    Competition (F4) & 0.580 & 0.600 & $+0.020$ / $-0.011$ \\
+    Transit (F11) & 0.580 & 0.590 & $+0.010$ / $+0.000$ \\
+    Census (F9--10) & 0.580 & 0.589 & $+0.009$ / $-0.004$ \\
+    Region (F7) & 0.580 & 0.586 & $+0.006$ / $-0.000$ \\
+    Same building (F6) & 0.580 & 0.580 & $-0.000$ / $+0.004$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Robustness Checks ($n = 3{,}481$)}} \\
+    Exit rule E1 (any cancel) & 0.560 & 0.584 & $+0.024^*$ ($+0.006, +0.044$) \\
+    Exit rule E3 (site vacancy) & 0.608 & \textbf{0.646} & $+0.038^*$ ($+0.009, +0.066$) \\
+    Logit link (vs.\ cloglog) & 0.580 & 0.605 & $+0.024^*$ ($+0.005, +0.045$) \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Subgroup Heterogeneity}} \\
+    Downtown core ($n=1{,}840$) & 0.568 & 0.568 & $-0.001$ ($-0.027, +0.027$) \\
+    Inner suburbs ($n=1{,}641$) & 0.589 & \textbf{0.629} & $+0.040^*$ ($+0.011, +0.070$) \\
+    Sit-down ($n=1{,}919$) & 0.559 & 0.578 & $+0.019$ ($-0.012, +0.047$) \\
+    Take-out / retail ($n=1{,}562$) & 0.581 & \textbf{0.628} & $+0.047^*$ ($+0.020, +0.075$) \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: $^*$95\% paired-bootstrap CI excludes zero. LOO = $C_{\text{full}-g} - C_{\text{full}}$.}
+\end{table}
+
+Results hold across definitions and links: E1 gives $\Delta C = +0.0244$ (CI $[+0.0059, +0.0439]$), logit gives $+0.0244$, and site vacancy E3 is even stronger ($C = 0.6462$, $\Delta C = +0.0380$, $[+0.0088, +0.0661]$; $+0.0520$ in V2). Across subgroups, location adds \textbf{$+0.0398$} in the inner suburbs and \textbf{$+0.0472$} for take-out/retail (both $>99.7\%$ positive in bootstrap), but adds nothing downtown ($-0.0006$) and an uncertain $+0.0191$ for sit-down places.
+
+\subsection{Post-COVID Production Transfer Test (SQ3)}
+On 3,941 businesses opened in 2022--2023, the frozen pre-COVID models lose accuracy (Table~\ref{tab:prod}, Fig.~\ref{fig:cohort_drift}). First-year exits dropped from 21.8\%--22.4\% (2010--2013) to 17.0\% (2022) and 17.7\% (2023; 17.4\% pooled). V1 over-predicts (24.9\% vs.\ 17.4\%), C-index falls from 0.604 to \textbf{0.555} (0.546 in V2), and the location gain shrinks to $+0.0114$ (CI $[-0.0082, +0.0323]$; $+0.0025$ in V2), no longer beyond chance.
+
+\begin{table}[t]
+  \caption{Post-COVID Transfer Test on 2022--2023 Openings (Frozen Pre-COVID Models)}
+  \label{tab:prod}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Model & Base & Full & Pred\% & $\Delta C$ (95\% CI) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{First Renewal ($h=1$, $n = 3{,}941$, observed exit $= 17.4\%$)}} \\
+    Version 1 & 0.543 & 0.555 & 24.9 & $+0.011$ ($-0.008, +0.032$) \\
+    Version 2 & 0.544 & 0.546 & 21.7 & $+0.002$ ($-0.018, +0.024$) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Second Renewal ($h=2$, $n = 3{,}789$, observed exit $= 31.3\%$)}} \\
+    Version 1 & 0.535 & 0.547 & 38.3 & $+0.012$ ($-0.004, +0.027$) \\
+    Version 2 & 0.536 & 0.536 & 33.8 & $+0.000$ ($-0.016, +0.017$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step8_first_year_rate_by_cohort.png}
+  \caption{First-year E2 exit rate by opening year (2010--2023; 2014 censored by train cut-off, 2018--2021 excluded due to COVID). Post-COVID cohorts close 4--5 percentage points less often in year one.}
+  \label{fig:cohort_drift}
+\end{figure}
+
+Diagnostic refits on 2022--2023 (never used for scoring) show shifted hazard ratios (Table~\ref{tab:drift}): sit-down became safer than take-out ($\text{HR}$ $0.96 \to 0.72$), prior operator cancellation stopped predicting ($1.31 \to 1.03$), summer/fall openings became riskier ($0.94 \to 1.36$), and both 250--500\,m density ($0.92 \to 1.01$) and income ($0.90 \to 0.97$) flattened toward 1.0.
+
+\begin{table}[t]
+  \caption{Diagnostic Hazard-Ratio Drift Across Cohorts (Version 1 Full Refit per Period, 95\% CIs)}
+  \label{tab:drift}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Feature & 2010--13 (Train) & 2016--17 (Test) & 2022--23 (Prod.) \\
+    \midrule
+    Sit-down (eating) & 0.96 (0.88--1.05) & 0.74 (0.63--0.87) & \textbf{0.72} (0.64--0.82) \\
+    Chain ($\ge 5$ bldgs) & 0.53 (0.45--0.61) & 0.47 (0.35--0.63) & 0.67 (0.53--0.85) \\
+    Prior cancel & 1.31 (1.12--1.54) & 1.24 (0.98--1.55) & \textbf{1.03} (0.85--1.24) \\
+    Summer open & 0.94 (0.83--1.07) & 1.04 (0.84--1.29) & \textbf{1.36} (1.18--1.58) \\
+    Same-cat.\ 0--100\,m & 1.09 (1.03--1.15) & 1.27 (1.13--1.43) & 1.07 (0.98--1.16) \\
+    Same-cat.\ 250--500\,m & 0.92 (0.85--1.00) & 0.89 (0.79--1.00) & \textbf{1.01} (0.93--1.10) \\
+    Income rank & 0.90 (0.83--0.98) & 0.88 (0.80--0.97) & \textbf{0.97} (0.88--1.05) \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}{\scriptsize Note: Diagnostic refits only; test and production scores in Tables~\ref{tab:test_main} and \ref{tab:prod} use frozen 2010--2013 models.}
+\end{table}
+
+\section{Analysis and Urban Insight}
+
+\subsection{Why New York and Seoul Disagreed: Spatial Scale}
+Our ring estimates reconcile Wang et al.~\cite{wang2015brink} (New York) and Cho et al.~\cite{cho2023survival} (Seoul). Both effects happen in Toronto at different distances:
+\begin{itemize}
+  \item \textbf{Next-door crowding (0--100\,m):} Same-type rivals on the same block raise exit risk by 9.1\% per SD ($\text{HR} = 1.091$) because direct substitutes split the same walk-in crowd.
+  \item \textbf{District pull (250--500\,m):} Across a 3--6 minute walk, more same-type venues lower exit risk ($\text{HR} = 0.921$, $p = 0.051$) by drawing destination diners \cite{leonardi2023agglomeration}.
+\end{itemize}
+Using one wide radius averages these opposite forces together; concentric rings reveal the crossover between 100\,m and 250\,m.
+
+\subsection{Why Location Works in Suburbs and Take-Out, Not Downtown}
+Two patterns explain why location adds $+0.040$ in suburbs and $+0.047$ for take-out, yet $-0.001$ downtown:
+\begin{enumerate}
+  \item \textbf{Uniform core vs.\ varied suburbs:} Nearly every downtown storefront sits in high density near a subway (median 577\,m, mean 7.7 immediate rivals). Public location features vary little there, so survival depends on unmeasured rent, leases, and execution. Suburbs split sharply between isolated strip plazas and busy malls/arterials, so local density and income strongly separate risk.
+  \item \textbf{Convenience vs.\ destination:} Take-out/retail depends on immediate convenience and local rivals ($\Delta C = +0.047$). Sit-down venues ($\Delta C = +0.019$) draw destination visits driven more by menu, capital, and reviews \cite{lian2017restaurant}.
+\end{enumerate}
+
+\subsection{Storefront Vacancy vs.\ Operator Turnover}
+Location predicts site vacancy E3 ($C = 0.646$, $\Delta C = +0.038$; $C = 0.654$, $\Delta C = +0.052$ in V2) much better than business exit E2. On a strong strip, a closed restaurant is quickly replaced by another food tenant (an E2 exit, not E3). A storefront left empty for $>180$ days points to a weak site rather than one bad operator. Public location data is therefore strongest for flagging chronic-vacancy storefronts.
+
+\subsection{Post-COVID Shift}
+Lower 2022--2023 exit rates (22\% $\to$ 17\%) and shifted HRs reflect pandemic survivorship, delivery apps weakening street-corner ties for take-out, fewer downtown office commuters, and licensing changes. Any operational model must be retrained on post-2022 openings before use.
+
+\section{Failure Cases and Limitations}
+
+\subsection{Spatial Failure Map: Local Noise, Not Missing Place Effects}
+For SQ2, we mapped test-set first-renewal errors (observed minus predicted exit share, V2 Full) across all 56 neighbourhoods with $\ge 20$ test openings (Fig.~\ref{fig:failure_map}). Largest under-predictions: Runnymede-Bloor West Village ($n=24$: 45.8\% vs.\ 24.7\%, error $+0.212$), North Riverdale ($+0.124$), Scarborough Village ($+0.122$). Largest over-predictions: Stonegate-Queensway ($n=21$: 4.8\% vs.\ 22.3\%, error $-0.175$), Wychwood ($-0.134$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{step9_failure_map_test.png}
+  \caption{Neighbourhood prediction errors (observed minus predicted first-renewal exit share, Version 2 Full, 2016--2017 test, 56 neighbourhoods with $n \ge 20$). Red = more closures than predicted; blue = fewer. Moran's $I = -0.016$ ($p = 0.47$) shows no spatial clustering.}
+  \label{fig:failure_map}
+\end{figure}
+
+Two checks prove these outliers are sampling noise, not a missing spatial variable:
+\begin{enumerate}
+  \item \textbf{Binomial noise floor:} Across the 56 areas (mean $n \approx 49$), error SD is $0.081$, barely above the $0.070$ expected from pure chance ($\sqrt{\bar{p}(1-\bar{p})/\bar{n}}$).
+  \item \textbf{No spatial clustering:} Global Moran's $I$ is \textbf{$-0.016$} ($p = 0.47$) on test and \textbf{$0.022$} ($p = 0.34$) on production. High-error areas do not sit next to each other.
+\end{enumerate}
+
+\subsection{Why 0.60 Is a Real Ceiling for Public Data}
+Three facts show $C \approx 0.60$ is the limit of opening-day public data, not underfitting (Table~\ref{tab:ceiling}):
+\begin{itemize}
+  \item \textbf{No overfitting:} V1 Full scores $0.6012$ on train and $0.6044$ on test (gap $-0.0031$).
+  \item \textbf{Flexible machine learning hits the same wall:} A nonlinear machine learning model (gradient-boosted trees) on the same features reaches $0.7226$ on train but drops to $0.6015$ on test (gap $+0.1211$).
+  \item \textbf{Strong risk separation:} The riskiest tenth of test businesses closes \textbf{3.1$\times$} as often as the safest tenth (30.7\% vs.\ 10.0\%).
+\end{itemize}
+Most closures depend on private data absent from public registries: rent, lease terms, cash reserves, food quality, and sales. A score near 0.85--0.90 here would signal leakage, just as survivor-biased DineSafe showed.
+
+\begin{table}[t]
+  \caption{Evidence for the Public-Data Predictability Ceiling (First Renewal)}
+  \label{tab:ceiling}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Model (Same Features) & Train $C$ & Test $C$ & Train $-$ Test \\
+    \midrule
+    Version 1 Full (cloglog GLM) & 0.6012 & \textbf{0.6044} & $-0.0031$ \\
+    Version 2 Full (GLM + $z^2$) & 0.6102 & 0.5983 & $+0.0118$ \\
+    Gradient-Boosted Trees & 0.7226 & 0.6015 & $+0.1211$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Limitations and Future Work}
+\begin{enumerate}
+  \item \textbf{Unverified E2 audit:} E2 filters out 24.2\% same-name/owner re-licences and holds under E1/E3, but a manual check of $\sim 200$ cases is still needed to verify true closures.
+  \item \textbf{Small validation and $h=2$ samples:} The 2015 validation cohort ($n=1{,}763$) resolved only $h=1$ and let quadratic terms (M2) overfit slightly; $h=2$ test ($n=1{,}668$) has wide CIs.
+  \item \textbf{2016 census lag on 2022--2023:} Because Toronto shifted from 140 to 158 neighbourhoods in 2021, production openings still use 2016 census values; a 158-to-140 crosswalk would update them.
+  \item \textbf{Unused public layers:} Pedestrian intersection counts (Toronto TMC) and prior storefront turnover were not built and could add roughly $+0.01$ to $+0.03$ C-index.
+  \item \textbf{Association, not causation:} Hazard ratios reflect location sorting by operators, not random assignment.
+\end{enumerate}
+
+\subsection{Reproducibility and Code Availability}
+Both the modelling notebook and the full dataset-preparation pipeline are available in the \href{https://drive.google.com/drive/folders/1Cvr-IOOfjvJlFkw77IOTHKJQiE28azld?usp=sharing}{project reproducibility folder}. Every table and figure is reproduced end-to-end (seed 610) in the standalone executed notebook, which runs in Google Colab or Jupyter and fetches the packaged model tables automatically. For full dataset reproducibility from City of Toronto open data, \texttt{Notebook/data\_preparation/} includes \texttt{run\_pipeline.py}, which runs all twelve scripts in order---from CKAN API download (\texttt{download.py}, SHA-256 verified) to final table assembly (\texttt{build\_dataset.py})---checked by 86 automated leakage and integrity tests, with setup and run steps in \texttt{README.md}.
+
+\section{Conclusion}
+
+Using 63,515 Toronto food licences (2010--2023) with strict as-of features and a renewal-aligned discrete-time cloglog hazard model, we establish four takeaways. First, location adds real, statistically significant lift beyond business facts on pre-COVID openings ($\Delta C = +0.024$, 95\% CI $[+0.005, +0.045]$; 3.1$\times$ top-vs-bottom decile separation), and even stronger lift for site vacancy E3 ($\Delta C = +0.038$). Second, same-category competition drives over 80\% of the gain and flips with distance: 0--100\,m crowding raises exit hazard by 9.1\% per SD while 250--500\,m density lowers it by 7.9\%, reconciling prior studies. Third, location matters in inner suburbs ($+0.040$) and take-out/retail ($+0.047$) but adds nothing downtown ($-0.001$), where neighbourhood errors are spatially random noise (Moran's $I = -0.016$). Fourth, pre-COVID models weaken on 2022--2023 openings ($C = 0.555$) due to lower exit rates and shifted relationships, so municipal risk tools must be retrained on recent cohorts.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

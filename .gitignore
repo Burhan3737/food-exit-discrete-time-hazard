@@ -24,3 +24,7 @@ Thumbs.db
 
 # Personal speaker notes for the presentation, never committed
 presentation/notes/
+
+# Course submission bundle (contains student roll numbers), never committed
+submission/
+submission.zip
